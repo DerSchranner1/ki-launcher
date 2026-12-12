@@ -1,4 +1,10 @@
+<div align="center">
+
+<img src="logo.svg" width="112" height="112" alt="Logo ki-launcher">
+
 # ki-launcher
+
+</div>
 
 Startet lokale KI fürs Coding mit dem passenden Modell – je nachdem, wie viel RAM gerade **frei** ist.
 
