@@ -1,0 +1,55 @@
+package main
+
+import (
+	"encoding/json"
+	"os"
+	"sync"
+)
+
+type State struct {
+	Settings map[string]any   `json:"settings"`
+	Calib    []map[string]any `json:"calib"`
+	Snap     map[string]any   `json:"snap"`
+	LAN      bool             `json:"lan"`
+	LastDir  string           `json:"lastDir"`
+}
+
+type Store struct {
+	mu   sync.Mutex
+	path string
+	s    State
+}
+
+func NewStore(path string) *Store {
+	st := &Store{path: path}
+	if b, err := os.ReadFile(path); err == nil {
+		json.Unmarshal(b, &st.s)
+	}
+	if st.s.Calib == nil {
+		st.s.Calib = []map[string]any{}
+	}
+	return st
+}
+
+// Get liefert eine Kopie des Zustands.
+func (st *Store) Get() State {
+	st.mu.Lock()
+	defer st.mu.Unlock()
+	c := st.s
+	c.Calib = append([]map[string]any{}, st.s.Calib...)
+	return c
+}
+
+func (st *Store) Update(f func(*State)) {
+	st.mu.Lock()
+	defer st.mu.Unlock()
+	f(&st.s)
+	if len(st.s.Calib) > 200 {
+		st.s.Calib = st.s.Calib[len(st.s.Calib)-200:]
+	}
+	b, _ := json.MarshalIndent(st.s, "", "  ")
+	tmp := st.path + ".tmp"
+	if os.WriteFile(tmp, b, 0o644) == nil {
+		os.Rename(tmp, st.path)
+	}
+}

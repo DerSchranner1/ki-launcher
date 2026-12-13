@@ -1,0 +1,469 @@
+package main
+
+import (
+	"bufio"
+	"bytes"
+	"encoding/json"
+	"fmt"
+	"io"
+	"net/http"
+	"os"
+	"os/exec"
+	"path/filepath"
+	"regexp"
+	"runtime"
+	"strings"
+	"sync"
+	"time"
+)
+
+type StartReq struct {
+	Repo     string  `json:"repo"`
+	Tag      string  `json:"tag"`
+	Alias    string  `json:"alias"`
+	Label    string  `json:"label"`
+	Ctx      int     `json:"ctx"`
+	ExpectGB float64 `json:"expectGB"`
+	ModelID  string  `json:"modelId"`
+	EstGen   float64 `json:"estGen"`
+	EstPp    float64 `json:"estPp"`
+	HW       string  `json:"hw"`
+}
+
+type Bench struct {
+	Gen  float64 `json:"gen"`
+	Pp   float64 `json:"pp"`
+	Est  float64 `json:"est,omitempty"`
+	Date string  `json:"date"`
+}
+
+// Server startet llama-server als Kindprozess und beobachtet ihn.
+type Server struct {
+	a *App
+
+	mu         sync.Mutex
+	gen        int
+	req        StartReq
+	phase      string
+	port       int
+	cmd        *exec.Cmd
+	totalGB    float64
+	doneGB     float64
+	mbps       float64
+	runtimePct float64
+	bench      *Bench
+	err        string
+	log        []string
+	sawLoad    bool
+}
+
+func NewServer(a *App) *Server { return &Server{a: a, phase: "idle"} }
+
+func (s *Server) Status() map[string]any {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	m := map[string]any{
+		"phase": s.phase, "label": s.req.Label, "repo": s.req.Repo, "tag": s.req.Tag, "alias": s.req.Alias,
+		"ctx": s.req.Ctx, "modelId": s.req.ModelID,
+		"totalGB": round2(s.totalGB), "doneGB": round2(s.doneGB), "mbps": round2(s.mbps), "runtimePct": round2(s.runtimePct),
+		"error": s.err, "log": append([]string{}, s.log...),
+	}
+	if s.bench != nil {
+		m["bench"] = s.bench
+	}
+	return m
+}
+
+func round2(f float64) float64 { return float64(int(f*100+0.5)) / 100 }
+
+// Port liefert den Port des laufenden llama-server, sonst 0.
+func (s *Server) Port() int {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	if s.cmd == nil || (s.phase != "ready" && s.phase != "loading") {
+		return 0
+	}
+	return s.port
+}
+
+func (s *Server) RunningRepo() string {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	if s.cmd == nil {
+		return ""
+	}
+	return s.req.Repo
+}
+
+func (s *Server) Ready() (alias, label string, ctx int, ok bool) {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	return s.req.Alias, s.req.Label, s.req.Ctx, s.phase == "ready"
+}
+
+func (s *Server) set(gen int, f func()) bool {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	if gen != s.gen {
+		return false
+	}
+	f()
+	return true
+}
+
+var ansiRe = regexp.MustCompile(`\x1b\[[0-9;?]*[A-Za-z]`)
+
+func (s *Server) addLog(gen int, line string) {
+	line = strings.TrimSpace(ansiRe.ReplaceAllString(line, ""))
+	if line == "" {
+		return
+	}
+	s.set(gen, func() {
+		// Fortschrittsbalken von llama.cpp überschreiben die letzte Zeile statt das Protokoll zu fluten
+		if n := len(s.log); n > 0 && isProgressLine(line) && isProgressLine(s.log[n-1]) {
+			s.log[n-1] = line
+		} else {
+			s.log = append(s.log, line)
+			if len(s.log) > 200 {
+				s.log = s.log[len(s.log)-200:]
+			}
+		}
+		if loadRe.MatchString(line) {
+			s.sawLoad = true
+			if s.phase == "downloading" || s.phase == "starting" {
+				s.phase = "loading"
+			}
+		}
+	})
+}
+
+var progRe = regexp.MustCompile(`\d+(\.\d+)?\s*%|\[=*>?\s*\]|\d+(\.\d+)?\s*[MG]i?B\s*/\s*\d`)
+var loadRe = regexp.MustCompile(`(?i)llama_model_load|load_tensors|llama_model_loader: loaded meta|loading model|print_info: file format`)
+
+func isProgressLine(l string) bool { return progRe.MatchString(l) && len(l) < 200 }
+
+func (s *Server) Stop() {
+	s.mu.Lock()
+	s.gen++
+	c := s.cmd
+	s.cmd = nil
+	if s.phase != "idle" && s.phase != "error" {
+		s.phase = "stopped"
+	}
+	s.mu.Unlock()
+	if c != nil && c.Process != nil {
+		c.Process.Kill()
+	}
+}
+
+func (s *Server) Start(req StartReq) {
+	s.Stop()
+	s.mu.Lock()
+	s.gen++
+	gen := s.gen
+	s.req = req
+	s.phase = "starting"
+	s.totalGB, s.doneGB, s.mbps, s.runtimePct = req.ExpectGB, 0, 0, 0
+	s.bench, s.err, s.log, s.sawLoad = nil, "", nil, false
+	s.mu.Unlock()
+	go s.run(gen, req, false)
+}
+
+func (s *Server) fail(gen int, msg string) {
+	s.set(gen, func() {
+		s.phase = "error"
+		s.err = msg
+		s.cmd = nil
+	})
+}
+
+func (s *Server) run(gen int, req StartReq, plain bool) {
+	a := s.a
+	// 1. llama.cpp bereitstellen
+	if a.rt.Bin() == "" || !plain {
+		s.set(gen, func() { s.phase = "runtime" })
+		bin, err := a.rt.Ensure(a.cat.MinBuild(req.ModelID), func(p float64) {
+			s.set(gen, func() { s.runtimePct = p })
+		})
+		if err != nil || bin == "" {
+			msg := "llama.cpp konnte nicht geladen werden."
+			if err != nil {
+				msg += " " + err.Error()
+			}
+			s.fail(gen, msg+" Prüfe die Internetverbindung.")
+			return
+		}
+	}
+	bin := a.rt.Bin()
+	a.hw.Get(true) // Geräteliste mit der (neuen) Laufzeit auffrischen
+
+	// 2. erwartete Größe, falls unbekannt (z. B. aus der Entdecken-Liste)
+	if req.ExpectGB <= 0 {
+		if gb := hfSize(req.Repo, req.Tag); gb > 0 {
+			s.set(gen, func() { s.totalGB = gb })
+		}
+	}
+
+	// 3. llama-server starten
+	port := freePort()
+	ref := req.Repo
+	if req.Tag != "" {
+		ref += ":" + req.Tag
+	}
+	var args []string
+	if b := filepath.Base(bin); b == "llama" || b == "llama.exe" {
+		args = append(args, "serve")
+	}
+	args = append(args, "-hf", ref, "-c", fmt.Sprint(req.Ctx), "--host", "127.0.0.1", "--port", fmt.Sprint(port))
+	if !plain {
+		alias := req.Alias
+		if alias == "" {
+			alias = "lokal"
+		}
+		args = append(args, "--alias", alias, "--jinja", "--no-mmproj")
+	}
+	modelsDir := filepath.Join(a.dataDir, "models")
+	c := exec.Command(bin, args...)
+	c.Dir = filepath.Dir(bin)
+	c.Env = append(os.Environ(), "LLAMA_CACHE="+modelsDir)
+	if runtime.GOOS == "linux" {
+		c.Env = append(c.Env, "LD_LIBRARY_PATH="+filepath.Dir(bin)+string(os.PathListSeparator)+os.Getenv("LD_LIBRARY_PATH"))
+	}
+	hideProc(c)
+	pr, pw := io.Pipe()
+	c.Stdout, c.Stderr = pw, pw
+	base := dirSize(modelsDir)
+	if err := c.Start(); err != nil {
+		s.fail(gen, "llama-server ließ sich nicht starten: "+err.Error())
+		return
+	}
+	if !s.set(gen, func() { s.cmd, s.port, s.phase = c, port, "starting" }) {
+		c.Process.Kill()
+		return
+	}
+	go func() {
+		sc := bufio.NewScanner(pr)
+		sc.Buffer(make([]byte, 64<<10), 1<<20)
+		sc.Split(scanCRLF)
+		for sc.Scan() {
+			s.addLog(gen, sc.Text())
+		}
+	}()
+	exited := make(chan error, 1)
+	go func() { exited <- c.Wait(); pw.Close() }()
+
+	// 4. beobachten: Download-Fortschritt, Ladezustand, Bereitschaft
+	cl := &http.Client{Timeout: 2 * time.Second}
+	t0 := time.Now()
+	lastT, lastB := time.Now(), base
+	tick := time.NewTicker(time.Second)
+	defer tick.Stop()
+	for {
+		select {
+		case err := <-exited:
+			s.exited(gen, req, err, plain)
+			return
+		case <-tick.C:
+		}
+		s.mu.Lock()
+		cur := s.gen == gen
+		ph := s.phase
+		s.mu.Unlock()
+		if !cur {
+			c.Process.Kill()
+			return
+		}
+		if ph == "starting" || ph == "downloading" || ph == "loading" {
+			now := dirSize(modelsDir)
+			grown := float64(now-base) / 1e9
+			if grown < 0 {
+				grown = 0
+			}
+			el := time.Since(lastT).Seconds()
+			if el >= 2 {
+				rate := float64(now-lastB) / 1e6 / el
+				lastT, lastB = time.Now(), now
+				s.set(gen, func() {
+					if s.phase == "loading" {
+						s.mbps = 0
+					} else if rate > 0.05 {
+						if s.mbps == 0 {
+							s.mbps = rate
+						} else {
+							s.mbps = s.mbps*0.7 + rate*0.3
+						}
+					} else if s.phase == "downloading" {
+						s.mbps *= 0.8
+					}
+				})
+			}
+			s.set(gen, func() {
+				s.doneGB = grown
+				if s.totalGB > 0 && s.doneGB > s.totalGB {
+					s.totalGB = s.doneGB
+				}
+				if grown > 0.03 && !s.sawLoad && (s.phase == "starting" || s.phase == "loading") {
+					s.phase = "downloading"
+				}
+				if s.phase == "starting" && time.Since(t0) > 8*time.Second {
+					s.phase = "loading"
+				}
+			})
+			if resp, err := cl.Get(fmt.Sprintf("http://127.0.0.1:%d/health", port)); err == nil {
+				resp.Body.Close()
+				if resp.StatusCode == 200 {
+					s.set(gen, func() { s.phase = "ready"; s.mbps = 0 })
+					go s.benchmark(gen, req, port)
+				} else if resp.StatusCode == 503 {
+					s.set(gen, func() {
+						if s.phase != "ready" {
+							s.phase = "loading"
+						}
+					})
+				}
+			}
+		}
+	}
+}
+
+func (s *Server) exited(gen int, req StartReq, err error, plain bool) {
+	s.mu.Lock()
+	cur := s.gen == gen
+	ph := s.phase
+	logs := strings.Join(s.log, "\n")
+	s.mu.Unlock()
+	if !cur {
+		return
+	}
+	if ph != "ready" && !plain && regexp.MustCompile(`(?i)(unknown|invalid|unrecognized) (argument|option)|error: unknown`).MatchString(logs) {
+		s.set(gen, func() { s.log = append(s.log, "— Neuer Versuch ohne Zusatzoptionen —") })
+		s.run(gen, req, true)
+		return
+	}
+	msg := explain(logs)
+	if ph == "ready" {
+		msg = "Das Modell hat sich beendet. " + msg
+	}
+	s.fail(gen, msg)
+}
+
+// explain übersetzt typische llama.cpp-Fehler in einen Satz mit Lösung.
+func explain(logs string) string {
+	l := strings.ToLower(logs)
+	switch {
+	case strings.Contains(l, "out of memory") || strings.Contains(l, "failed to allocate") || strings.Contains(l, "outofdevicememory") || strings.Contains(l, "unable to allocate"):
+		return "Zu wenig Speicher. Nimm eine kleinere Variante, verringere die Kontextlänge in den Einstellungen oder schließ Programme."
+	case strings.Contains(l, "no space left") || strings.Contains(l, "disk full"):
+		return "Die Festplatte ist voll. Lösche alte Modelle in den Einstellungen."
+	case regexp.MustCompile(`\b404\b|repository not found|no such repo|failed to fetch manifest|file not found on hf|invalid hf`).MatchString(l):
+		return "Das Modell oder die Variante gibt es auf Hugging Face nicht (mehr). Lade den Katalog in den Einstellungen neu."
+	case regexp.MustCompile(`\b40[13]\b|gated repo|access to model .* is restricted`).MatchString(l):
+		return "Dieses Modell braucht eine Anmeldung bei Hugging Face. Nimm ein anderes Modell."
+	case regexp.MustCompile(`could not resolve|couldn't resolve|curl_easy_perform\(\) failed|connection timed out|network is unreachable|failed to connect`).MatchString(l):
+		return "Keine Verbindung zu Hugging Face. Prüfe die Internetverbindung und starte erneut; der Download setzt dort fort, wo er war."
+	case strings.Contains(l, "unknown model architecture") || strings.Contains(l, "unknown architecture"):
+		return "Diese llama.cpp-Fassung kennt das Modell noch nicht. Starte erneut, dann wird llama.cpp aktualisiert."
+	case strings.Contains(l, "address already in use") || strings.Contains(l, "couldn't bind") || strings.Contains(l, "failed to bind"):
+		return "Der interne Port war belegt. Starte einfach noch einmal."
+	}
+	lines := strings.Split(strings.TrimSpace(logs), "\n")
+	for i := len(lines) - 1; i >= 0 && i >= len(lines)-30; i-- {
+		ll := strings.ToLower(lines[i])
+		if strings.Contains(ll, "error") || strings.Contains(ll, "failed") {
+			return "llama.cpp meldet: " + lines[i]
+		}
+	}
+	return "llama.cpp hat sich unerwartet beendet. Details im Protokoll."
+}
+
+// benchmark misst nach dem Start einmal Lese- und Schreibtempo und speichert es als Kalibrierung.
+func (s *Server) benchmark(gen int, req StartReq, port int) {
+	time.Sleep(500 * time.Millisecond)
+	para := "Die KI-Zentrale misst hier kurz, wie schnell das Modell auf diesem Rechner liest und schreibt. Dafür liest es diesen Absatz mehrmals und schreibt danach einen kurzen Text. "
+	prompt := strings.Repeat(para, 18) + "\nFasse den Text oben in eigenen Worten zusammen:\n"
+	body, _ := json.Marshal(map[string]any{"prompt": prompt, "n_predict": 128, "temperature": 0, "cache_prompt": false, "ignore_eos": true})
+	cl := &http.Client{Timeout: 10 * time.Minute}
+	resp, err := cl.Post(fmt.Sprintf("http://127.0.0.1:%d/completion", port), "application/json", bytes.NewReader(body))
+	if err != nil {
+		return
+	}
+	defer resp.Body.Close()
+	var out struct {
+		Timings struct {
+			PredictedPerSecond float64 `json:"predicted_per_second"`
+			PromptPerSecond    float64 `json:"prompt_per_second"`
+		} `json:"timings"`
+	}
+	if json.NewDecoder(resp.Body).Decode(&out) != nil || out.Timings.PredictedPerSecond <= 0 {
+		return
+	}
+	b := &Bench{Gen: round2(out.Timings.PredictedPerSecond), Pp: round2(out.Timings.PromptPerSecond), Est: round2(req.EstGen), Date: time.Now().Format(time.RFC3339)}
+	if !s.set(gen, func() { s.bench = b }) {
+		return
+	}
+	if req.HW != "" && req.ModelID != "" && req.EstGen > 0 {
+		s.a.state.Update(func(st *State) {
+			st.Calib = append(st.Calib, map[string]any{
+				"hw": req.HW, "model": req.ModelID, "name": req.Label, "tag": req.Tag,
+				"gen": b.Gen, "pp": b.Pp, "est": round2(req.EstGen), "estPp": round2(req.EstPp), "date": b.Date,
+			})
+		})
+	}
+}
+
+func scanCRLF(data []byte, atEOF bool) (int, []byte, error) {
+	if atEOF && len(data) == 0 {
+		return 0, nil, nil
+	}
+	if i := bytes.IndexAny(data, "\r\n"); i >= 0 {
+		return i + 1, data[:i], nil
+	}
+	if atEOF {
+		return len(data), data, nil
+	}
+	return 0, nil, nil
+}
+
+func dirSize(dir string) int64 {
+	var n int64
+	filepath.Walk(dir, func(p string, fi os.FileInfo, err error) error {
+		if err == nil && fi.Mode().IsRegular() {
+			n += fi.Size()
+		}
+		return nil
+	})
+	return n
+}
+
+// hfSize schätzt die Downloadgröße eines Repos (für Modelle außerhalb des Katalogs).
+func hfSize(repo, tag string) float64 {
+	cl := &http.Client{Timeout: 8 * time.Second}
+	req, _ := http.NewRequest("GET", "https://huggingface.co/api/models/"+repo+"?blobs=true", nil)
+	req.Header.Set("User-Agent", "KI-Zentrale/"+version)
+	resp, err := cl.Do(req)
+	if err != nil {
+		return 0
+	}
+	defer resp.Body.Close()
+	var m struct {
+		Siblings []struct {
+			Name string `json:"rfilename"`
+			Size int64  `json:"size"`
+		} `json:"siblings"`
+	}
+	if json.NewDecoder(resp.Body).Decode(&m) != nil {
+		return 0
+	}
+	want := strings.ToLower(tag)
+	if want == "" {
+		want = "q4_k_m"
+	}
+	var sum int64
+	for _, f := range m.Siblings {
+		n := strings.ToLower(f.Name)
+		if strings.HasSuffix(n, ".gguf") && !strings.Contains(n, "mmproj") && strings.Contains(n, want) {
+			sum += f.Size
+		}
+	}
+	return float64(sum) / 1e9
+}

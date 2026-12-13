@@ -1,0 +1,940 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>KI-Zentrale</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns=%27http://www.w3.org/2000/svg%27 viewBox=%270 0 32 32%27%3E%3Crect width=%2732%27 height=%2732%27 rx=%277%27 fill=%27%231240e0%27/%3E%3Crect x=%277%27 y=%277%27 width=%2718%27 height=%2718%27 rx=%273%27 fill=%27none%27 stroke=%27white%27 stroke-width=%272.5%27/%3E%3Crect x=%2712%27 y=%2712%27 width=%278%27 height=%278%27 fill=%27white%27/%3E%3C/svg%3E">
+<meta name="claude:search" content="KI-Zentrale zeigt, welche lokalen KI-Modelle auf die eigene Hardware passen, schätzt Tempo, Intelligenz und Zeit für Coding-Aufgaben und vergleicht sie mit bezahlten Cloud-Modellen. Man wählt Hardware oder lässt sie erkennen und bekommt Empfehlungen mit Startbefehl. Aussehen wie ein technisches Datenblatt mit kobaltblauer Titelleiste und Speicherkarte. Auch: lokaler LLM-Planer, Modell-Ratgeber, Hardware-Rechner.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Space+Grotesk:wght@500;600&display=swap">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#fff,#0a0d18);--ink:light-dark(#05070d,#eef1ff);--mute:light-dark(#4b5373,#9aa4cc);--zone:light-dark(#eef2ff,#111833);--line:light-dark(#cfd7f5,#28325e);--co:#1240e0;--coi:light-dark(#1240e0,#86a0ff);--cos:light-dark(#b9c9ff,#2d43a0);--cl:light-dark(#3b3f4a,#c3c7d3);--ok:light-dark(#0a7a3d,#4fd690);--warn:light-dark(#9a5300,#f1a64a);--bad:light-dark(#c0182f,#ff6f80);--hd:"Space Grotesk",system-ui,sans-serif}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Inter,system-ui,-apple-system,"Segoe UI",sans-serif;overflow-x:clip}
+h1,h2,h3{font-family:var(--hd);font-weight:600;line-height:1.1;margin:0}
+h2{font-size:22px}h3{font-size:17px}
+button,select,input{font:inherit;color:inherit}
+button{cursor:pointer;min-height:44px;padding:0 16px;border-radius:8px;border:1px solid var(--line);background:var(--bg)}
+button.pri,a.btn.pri{background:var(--co);color:#fff;border-color:var(--co);font-weight:600}
+a.btn{display:inline-flex;align-items:center;min-height:44px;padding:0 16px;border-radius:8px;border:1px solid var(--line);text-decoration:none;color:inherit}
+button:disabled{opacity:.5;cursor:default}
+:focus-visible{outline:3px solid var(--coi);outline-offset:2px}
+select,input[type=text],input[type=number]{min-height:44px;padding:0 10px;border:1px solid var(--line);border-radius:8px;background:var(--bg);font-size:16px}
+pre,.scroll{overflow-x:auto}code{overflow-wrap:anywhere;font-family:ui-monospace,Consolas,monospace;font-size:14px}
+.num{font-variant-numeric:tabular-nums}
+.mute{color:var(--mute)}.small{font-size:14px}
+.wrap{max-width:1240px;margin:0 auto;padding:0 20px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+
+<style>
+.top{background:var(--co);color:#fff}
+.top .wrap{display:grid;gap:10px;padding-top:18px}
+.brand{display:flex;flex-wrap:wrap;align-items:baseline;justify-content:space-between;gap:8px 20px}
+.brand h1{font-size:clamp(30px,4.6vw,46px);letter-spacing:-.01em}
+.brand p{margin:0;opacity:.85;font-size:15px}
+.mach{display:flex;flex-wrap:wrap;gap:8px 18px;font-size:14px;opacity:.95}
+.chip{display:inline-flex;align-items:center;gap:6px;border:1px solid rgba(255,255,255,.55);border-radius:999px;padding:2px 12px;font-size:13px;font-weight:500}
+nav.tabs{display:flex;gap:4px;overflow-x:auto;margin-top:4px}
+nav.tabs a{flex:none;color:#fff;text-decoration:none;padding:12px 14px;font-weight:500;white-space:nowrap;border-bottom:3px solid transparent}
+nav.tabs a[aria-current=page]{border-color:#fff}
+</style>
+<header class="top">
+  <div class="wrap">
+    <div class="brand">
+      <h1>KI-Zentrale</h1>
+      <p>Das beste lokale Modell für deine Hardware, mit einem Klick.</p>
+    </div>
+    <div class="mach" id="mach"></div>
+    <nav class="tabs" aria-label="Bereiche">
+      <a href="#cockpit">Cockpit</a>
+      <a href="#modelle">Modelle</a>
+      <a href="#vergleich">Vergleich mit Cloud</a>
+      <a href="#chat">Chat</a>
+      <a href="#agent">Coding-Agent</a>
+      <a href="#einstellungen">Hardware und Einstellungen</a>
+    </nav>
+  </div>
+</header>
+
+<style>
+main.wrap{padding-top:24px;padding-bottom:48px}
+.view{display:none}.view.on{display:block}
+.grid{display:grid;gap:20px}
+@media(min-width:960px){.hero{grid-template-columns:minmax(0,7fr) minmax(0,5fr)}}
+.pan{background:var(--zone);border-radius:10px;padding:20px}
+.pan>h2+p{margin:6px 0 0}
+.note{border-left:3px solid var(--co);padding:8px 12px;background:var(--zone);font-size:14px}
+[hidden]{display:none!important}
+.banner{display:flex;flex-wrap:wrap;gap:10px 16px;align-items:center;justify-content:space-between;background:var(--zone);border:1px solid var(--line);border-radius:10px;padding:12px 16px;margin-bottom:20px;font-size:15px}
+.banner a{color:var(--coi);font-weight:600}
+</style>
+<main class="wrap">
+<div class="banner" id="demobar" hidden>
+  <span>Du nutzt die Browser-Version. Hardware kommt aus einer Vorlage, die du unter „Hardware und Einstellungen“ anpasst. Laden, Starten, Chat und Agent gehen nur im Programm.</span>
+  <a href="https://github.com/DerSchranner1/ki-launcher">Programm für Windows, Mac und Linux</a>
+</div>
+
+<style>
+.mm{margin-top:16px}
+.mm-scale{position:relative;height:30px;border-radius:6px;background:var(--bg);overflow:hidden;border:1px solid var(--line)}
+.mm-seg{position:absolute;top:0;bottom:0}
+.mm-ticks{position:relative;height:20px;font-size:12px;color:var(--mute)}
+.mm-ticks span{position:absolute;transform:translateX(-50%);white-space:nowrap}
+.mm-rows{display:grid;gap:10px;margin-top:14px}
+.mm-row{display:grid;grid-template-columns:minmax(0,1fr);gap:4px}
+@media(min-width:620px){.mm-row{grid-template-columns:190px minmax(0,1fr) 150px;align-items:center;gap:12px}}
+.mm-name{font-weight:600;font-size:15px;line-height:1.25}
+.mm-name small{display:block;font-weight:400;color:var(--mute);font-size:13px}
+.mm-bar{position:relative;height:18px}
+.mm-bar i{position:absolute;top:0;bottom:0;border-radius:3px}
+.mm-lim{position:absolute;top:-4px;bottom:-4px;width:2px;background:var(--ink)}
+.mm-st{font-size:13px;line-height:1.3}
+.legend{display:flex;flex-wrap:wrap;gap:6px 16px;font-size:13px;color:var(--mute);margin-top:12px}
+.legend b{display:inline-block;width:12px;height:12px;border-radius:2px;margin-right:6px;vertical-align:-1px}
+.hatch{background:repeating-linear-gradient(135deg,var(--bad) 0 4px,transparent 4px 8px)}
+.facts{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:12px 20px;margin-top:18px;padding-top:14px;border-top:1px solid var(--line)}
+.facts div{font-size:14px}.facts b{display:block;font-family:var(--hd);font-size:17px;font-weight:600}
+.st-ok{color:var(--ok)}.st-warn{color:var(--warn)}.st-bad{color:var(--bad)}
+.pick{padding:16px 0;border-top:1px solid var(--line);display:grid;gap:10px}
+.pick:first-of-type{border-top:0}
+.pick-h{display:flex;flex-wrap:wrap;justify-content:space-between;gap:4px 12px;align-items:baseline}
+.pick-h h3{font-size:20px}
+.role{font-size:13px;font-weight:600;color:var(--coi)}
+.kv{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px}
+.kv div{font-size:13px;color:var(--mute)}.kv b{display:block;color:var(--ink);font-family:var(--hd);font-size:20px;font-weight:600}
+@media(max-width:420px){.kv{grid-template-columns:repeat(2,minmax(0,1fr))}}
+.ibar{position:relative;height:6px;background:var(--bg);border-radius:3px;margin-top:4px;min-width:80px}
+.ibar i{position:absolute;left:0;top:0;bottom:0;background:var(--co);border-radius:3px}
+.ibar s{position:absolute;top:-3px;bottom:-3px;width:2px;background:var(--cl)}
+.acts{display:flex;flex-wrap:wrap;gap:8px}
+.changes{display:grid;gap:6px;margin:10px 0 0;padding:0;list-style:none}
+.changes li{padding-left:16px;position:relative;font-size:15px}
+.changes li::before{content:"";position:absolute;left:0;top:.6em;width:7px;height:7px;background:var(--co);border-radius:50%}
+.prog{height:10px;background:var(--bg);border-radius:5px;overflow:hidden;margin:10px 0}
+.prog i{display:block;height:100%;background:var(--co);width:0}
+.log{font:12px/1.45 ui-monospace,Consolas,monospace;background:var(--bg);border-radius:6px;padding:8px 10px;max-height:150px;overflow:auto;white-space:pre-wrap;margin:0}
+</style>
+<section class="view" id="v-cockpit">
+  <div class="grid hero">
+    <div class="pan">
+      <h2>Was jetzt in deinen Speicher passt</h2>
+      <p class="mute small" id="mm-sub"></p>
+      <div class="mm">
+        <div class="mm-scale" id="mm-scale" role="img" aria-label="Freier Speicher"></div>
+        <div class="mm-ticks" id="mm-ticks"></div>
+        <div class="mm-rows" id="mm-rows"></div>
+        <div class="legend">
+          <span><b style="background:var(--co)"></b><span id="lg-gpu">im Grafikspeicher</span></span>
+          <span><b style="background:var(--cos)"></b>im Arbeitsspeicher</span>
+          <span><b class="hatch"></b>passt nicht mehr</span>
+          <span><b style="background:var(--ink);width:2px"></b>dein freier Speicher</span>
+        </div>
+      </div>
+      <div class="facts" id="facts"></div>
+    </div>
+    <div class="pan">
+      <h2>Empfehlung für jetzt</h2>
+      <p class="mute small">Neu berechnet bei jedem Start, mit dem RAM, der gerade frei ist.</p>
+      <div id="picks"></div>
+    </div>
+  </div>
+  <div class="grid" style="margin-top:20px;grid-template-columns:repeat(auto-fit,minmax(min(100%,420px),1fr))">
+    <div class="pan" id="runner">
+      <h2>Laufendes Modell</h2>
+      <div id="run-body"><p class="mute">Noch kein Modell gestartet.</p></div>
+    </div>
+    <div class="pan">
+      <h2>Seit dem letzten Start</h2>
+      <ul class="changes" id="changes"></ul>
+    </div>
+  </div>
+</section>
+
+<style>
+.bar-tools{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin:14px 0}
+.bar-tools label{display:inline-flex;align-items:center;gap:8px;font-size:15px}
+table{border-collapse:collapse;width:100%}
+th,td{text-align:left;padding:10px 8px;border-bottom:1px solid var(--line);vertical-align:top}
+th{font-size:13px;font-weight:600;color:var(--mute)}
+td.r,th.r{text-align:right}
+tr.mrow{cursor:pointer}
+tr.mrow:hover td{background:var(--zone)}
+.badge{display:inline-block;font-size:12px;font-weight:600;border-radius:999px;padding:1px 9px;border:1px solid currentColor;white-space:nowrap}
+.det td{background:var(--zone)}
+.det .grid{grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr))}
+.cmd{display:flex;gap:8px;align-items:center;margin-top:8px}
+.cmd code{flex:1;background:var(--bg);border-radius:6px;padding:8px 10px;display:block}
+.cmd button{min-height:36px;font-size:14px}
+@media(max-width:700px){table{font-size:14px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px;border-bottom:1px solid var(--line)}.stack td{display:flow-root;border:0;padding:3px 0;padding-inline-start:8em;text-align:start}.stack td::before{content:attr(data-l);float:inline-start;width:7.5em;margin-inline-start:-8em;color:var(--mute);font-size:13px}.stack td:empty{display:none}.stack td.r{text-align:start}.det td{padding-inline-start:0}.det td::before{display:none}}
+</style>
+<section class="view" id="v-modelle">
+  <h2>Alle Modelle für deine Hardware</h2>
+  <p class="mute">Für jedes Modell ist die beste Variante gewählt, die gerade passt. Zeile antippen für alle Varianten und den Startbefehl.</p>
+  <div class="bar-tools">
+    <input type="text" id="q" placeholder="Modell suchen" aria-label="Modell suchen">
+    <select id="sort" aria-label="Sortieren">
+      <option value="idx">Nach Intelligenz</option>
+      <option value="tps">Nach Tempo</option>
+      <option value="ram">Nach Speicherbedarf</option>
+      <option value="new">Neueste zuerst</option>
+    </select>
+    <label><input type="checkbox" id="onlyfit"> Nur was passt</label>
+  </div>
+  <div class="scroll"><table class="stack" id="mtab">
+    <thead><tr><th>Modell</th><th>Intelligenz</th><th>Variante</th><th class="r">Speicher</th><th>Passt?</th><th class="r">Tempo</th><th class="r">Bugfix</th><th class="r">Download</th></tr></thead>
+    <tbody></tbody>
+  </table></div>
+  <div id="disc" hidden>
+    <h3 style="margin-top:28px">Neu auf Hugging Face, noch ohne Bewertung</h3>
+    <p class="mute small">Die meistgeladenen GGUF-Modelle der letzten Tage. Größe und Tempo sind aus dem Namen geschätzt, Intelligenz ist unbekannt.</p>
+    <div class="scroll"><table class="stack" id="dtab"><thead><tr><th>Modell</th><th class="r">Größe</th><th>Passt?</th><th class="r">Tempo</th><th></th></tr></thead><tbody></tbody></table></div>
+  </div>
+</section>
+
+<style>
+.seg{display:flex;flex-wrap:wrap;gap:6px;margin:14px 0}
+.seg button{min-height:40px;font-size:14px}
+.seg button[aria-pressed=true]{background:var(--co);color:#fff;border-color:var(--co)}
+.tb{display:grid;gap:8px;margin-top:10px}
+.tb-row{display:grid;grid-template-columns:minmax(0,1fr);gap:2px}
+@media(min-width:620px){.tb-row{grid-template-columns:230px minmax(0,1fr) 90px;align-items:center;gap:12px}}
+.tb-l{font-size:15px;line-height:1.25}.tb-l small{color:var(--mute);font-size:13px;margin-left:6px}
+.tb-b{height:16px;background:var(--zone);border-radius:3px;position:relative}
+.tb-b i{position:absolute;left:0;top:0;bottom:0;border-radius:3px}
+.tb-v{font-family:var(--hd);font-weight:600;text-align:right}
+@media(max-width:619px){.tb-v{text-align:left}}
+#sc{width:100%;height:380px;display:block}
+#sc text{font:12px Inter,system-ui,sans-serif;fill:var(--mute)}
+#sc .lab{fill:var(--ink);font-size:12px}
+</style>
+<section class="view" id="v-vergleich">
+  <h2>Deine lokalen Modelle gegen bezahlte Cloud-Modelle</h2>
+  <p class="mute">Wie lange eine Aufgabe dauert und wie schlau das Modell ist. Lokal mit deiner Hardware geschätzt, Cloud gemessen oder aus Herstellerdaten.</p>
+  <div class="seg" id="tasks" role="group" aria-label="Aufgabe"></div>
+  <p class="small" id="task-desc"></p>
+  <div class="grid" style="grid-template-columns:repeat(auto-fit,minmax(min(100%,520px),1fr))">
+    <div class="pan">
+      <h3>Zeit für die Aufgabe</h3>
+      <div class="legend"><span><b style="background:var(--co)"></b>lokal auf deiner Hardware</span><span><b style="background:var(--cl)"></b>Cloud</span></div>
+      <div class="tb" id="tb"></div>
+    </div>
+    <div class="pan">
+      <h3>Intelligenz gegen Wartezeit</h3>
+      <p class="mute small">Oben links ist ideal: schlau und schnell. Die Zeitachse ist logarithmisch.</p>
+      <svg id="sc" role="img" aria-label="Streudiagramm Intelligenz gegen Zeit"></svg>
+    </div>
+  </div>
+  <div class="pan" style="margin-top:20px">
+    <h3>Bezahlte Modelle im Detail</h3>
+    <div class="scroll"><table class="stack" id="ctab"><thead><tr><th>Modell</th><th>Einstellung</th><th class="r">Intelligenz</th><th class="r">Tempo</th><th class="r">Zeit schwere Aufgabe</th><th class="r">Kosten schwere Aufgabe</th></tr></thead><tbody></tbody></table></div>
+    <p class="mute small" id="idxnote"></p>
+  </div>
+</section>
+
+<style>
+.chatbox{display:grid;gap:12px;margin-top:14px}
+.msgs{display:grid;gap:10px;align-content:start;min-height:200px;max-height:60vh;overflow:auto;padding:4px}
+.msg{padding:10px 14px;border-radius:10px;max-width:85%;white-space:pre-wrap;line-height:1.5}
+.msg.u{background:var(--co);color:#fff;justify-self:end}
+.msg.a{background:var(--zone)}
+.msg details{font-size:13px;color:var(--mute);margin-bottom:6px}
+.compose{display:flex;gap:8px}
+.compose textarea{flex:1;min-height:52px;padding:10px;border:1px solid var(--line);border-radius:8px;background:var(--bg);color:var(--ink);font:16px/1.4 Inter,system-ui,sans-serif;resize:vertical}
+</style>
+<section class="view" id="v-chat">
+  <h2>Mit dem lokalen Modell reden</h2>
+  <p class="mute" id="chat-state"></p>
+  <div class="chatbox">
+    <div class="msgs" id="msgs" aria-live="polite"></div>
+    <form class="compose" id="compose">
+      <textarea id="ci" placeholder="Frag etwas, zum Beispiel: Schreib mir ein Python-Skript, das Duplikate in einem Ordner findet" aria-label="Nachricht"></textarea>
+      <button class="pri" id="csend">Senden</button>
+    </form>
+  </div>
+</section>
+
+<style>
+.steps{display:grid;gap:14px;counter-reset:s;margin:14px 0 0;padding:0;list-style:none}
+.steps li{counter-increment:s;padding-left:40px;position:relative}
+.steps li::before{content:counter(s);position:absolute;left:0;top:0;width:28px;height:28px;border-radius:50%;background:var(--co);color:#fff;font:600 15px/28px var(--hd);text-align:center}
+.snip{display:grid;gap:14px;grid-template-columns:repeat(auto-fit,minmax(min(100%,380px),1fr));margin-top:14px}
+.snip pre{background:var(--bg);border-radius:6px;padding:10px;margin:8px 0 0;font-size:13px;max-height:260px}
+</style>
+<section class="view" id="v-agent">
+  <h2>Coding-Agent mit dem lokalen Modell</h2>
+  <p class="mute">Der Agent liest dein Projekt, schreibt Code und führt Befehle aus, genau wie Claude Code, nur mit dem Modell auf deinem Rechner.</p>
+  <div class="pan" style="margin-top:14px">
+    <h3>OpenCode starten</h3>
+    <ol class="steps" id="agent-steps"></ol>
+  </div>
+  <h3 style="margin-top:28px">Andere Werkzeuge verbinden</h3>
+  <p class="mute small">Jedes Werkzeug, das eine OpenAI-kompatible Adresse annimmt, funktioniert. Der Modellname ist egal, es läuft immer das gestartete Modell.</p>
+  <div class="snip" id="snips"></div>
+</section>
+
+<style>
+.form{display:grid;gap:14px;grid-template-columns:repeat(auto-fit,minmax(min(100%,220px),1fr));margin-top:14px}
+.form label{display:grid;gap:6px;font-size:14px;color:var(--mute)}
+label.check,.form label.check{display:flex;align-items:flex-start;gap:10px;font-size:15px;color:inherit}
+label.check input{margin-top:5px;flex:none}
+.form label input,.form label select{color:var(--ink)}
+.row{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
+input[type=range]{width:100%;accent-color:var(--co);min-height:44px}
+</style>
+<section class="view" id="v-einstellungen">
+  <div class="grid" style="grid-template-columns:repeat(auto-fit,minmax(min(100%,460px),1fr))">
+    <div class="pan">
+      <h2>Hardware</h2>
+      <p class="mute small" id="hw-src"></p>
+      <div class="row" style="margin-top:12px">
+        <select id="preset" aria-label="Vorlage"></select>
+        <button id="hwref" hidden>Neu messen</button>
+      </div>
+      <div class="form" id="hwform"></div>
+      <p class="mute small" id="browserhw"></p>
+    </div>
+    <div class="pan">
+      <h2>Schätzung</h2>
+      <div class="form">
+        <label>Kontextlänge (wie viel Text das Modell sieht)
+          <select id="ctx"><option value="8192">8.000 Tokens, nur Chat</option><option value="16384">16.000 Tokens</option><option value="32768">32.000 Tokens, Coding-Agent</option><option value="65536">64.000 Tokens, große Projekte</option><option value="131072">128.000 Tokens</option></select>
+        </label>
+        <label>Reserve für Windows und Programme: <span id="resv" class="num"></span>
+          <input type="range" id="res" min="1" max="10" step="0.5">
+        </label>
+      </div>
+      <label class="check" style="margin-top:16px"><input type="checkbox" id="tight"> Modelle einrechnen, die nur passen, wenn ich andere Programme schließe</label>
+      <h3 style="margin-top:22px">Kalibrierung</h3>
+      <p class="mute small" id="cal-sum"></p>
+      <div id="cal-list"></div>
+      <form class="form" id="calform">
+        <label>Modell<select id="cal-m"></select></label>
+        <label>Gemessen (Tokens pro Sekunde)<input type="number" id="cal-v" min="0.1" step="0.1" inputmode="decimal"></label>
+        <label>&nbsp;<button>Messung speichern</button></label>
+      </form>
+      <p class="small st-bad" id="cal-err"></p>
+      <div class="row"><button id="cal-reset">Kalibrierung löschen</button></div>
+    </div>
+    <div class="pan">
+      <h2>Modellkatalog</h2>
+      <p id="cat-info" class="small"></p>
+      <p class="mute small">Neue Modelle kommen über den Katalog im GitHub-Repo dazu. Das Programm lädt ihn bei jedem Start neu, ohne Update.</p>
+      <div class="row"><button id="cat-reload" hidden>Katalog neu laden</button></div>
+      <div id="lan" hidden>
+        <h3 style="margin-top:22px">Im Heimnetz freigeben</h3>
+        <p class="mute small">Dann öffnest du die KI-Zentrale auch am Handy und chattest mit dem Modell auf diesem PC. Handy und PC müssen im selben WLAN sein. Von außen sind nur Chat und Anzeige erlaubt, nichts lässt sich starten oder löschen. Windows fragt beim ersten Einschalten nach der Firewall: „Private Netzwerke“ erlauben.</p>
+        <label class="row"><input type="checkbox" id="lan-on"> Freigabe an</label>
+        <p id="lan-url" class="small"></p>
+      </div>
+      <div id="localm" hidden>
+        <h3 style="margin-top:22px">Geladene Modelle</h3>
+        <div id="localm-list"></div>
+      </div>
+    </div>
+  </div>
+</section>
+</main>
+
+<style>
+footer{border-top:1px solid var(--line);padding:20px 0 40px;font-size:14px;color:var(--mute)}
+footer ul{margin:6px 0 0;padding-left:18px}footer a{color:var(--coi)}
+dialog{border:0;border-radius:12px;padding:0;max-width:min(640px,94vw);background:var(--bg);color:var(--ink);box-shadow:0 20px 60px rgba(0,0,0,.35)}
+dialog::backdrop{background:rgba(5,7,13,.5)}
+.dlg{padding:22px;display:grid;gap:12px}
+</style>
+<footer>
+  <div class="wrap">
+    <p id="foot-idx"></p>
+    <p>Tempo und Zeiten auf deiner Hardware sind Schätzungen aus Speicherbandbreite und Rechenleistung. Nach dem ersten Start misst das Programm selbst und rechnet danach mit deinen echten Werten.</p>
+    <p>Quellen:</p>
+    <ul id="srcs"></ul>
+  </div>
+</footer>
+<dialog id="dlg"><div class="dlg" id="dlg-body"></div></dialog>
+
+<script type="application/json" id="catalog-data">/*CATALOG*/</script>
+<script>
+{
+const $=s=>document.querySelector(s);
+const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const n0=new Intl.NumberFormat('de-DE',{maximumFractionDigits:0});
+const n1=new Intl.NumberFormat('de-DE',{maximumFractionDigits:1,minimumFractionDigits:1});
+const f1=v=>n1.format(v), f0=v=>n0.format(v);
+const gb=v=>(v>=100?f0(v):f1(v))+' GB';
+const tps=v=>v>=10?f0(v):f1(v);
+const nice=v=>{const r=Math.round(v*10)/10;return Number.isInteger(r)?f0(r):f1(r)};
+const dur=s=>{if(!isFinite(s))return '–';if(s<60)return f0(Math.max(1,s))+' s';if(s<3600)return (s<600?nice(s/60):f0(s/60))+' min';if(s<172800)return nice(s/3600)+' h';return nice(s/86400)+' Tage'};
+const median=a=>{const b=[...a].sort((x,y)=>x-y);const m=b.length>>1;return b.length?(b.length%2?b[m]:(b[m-1]+b[m])/2):1};
+const clamp=(v,a,b)=>Math.min(b,Math.max(a,v));
+
+let CAT; try{CAT=JSON.parse($('#catalog-data').textContent)}catch(e){CAT=null}
+const S={mode:'demo',settings:{ctx:32768,reserve:3,tight:false},calib:[],snap:null,prevSnap:null,hwRaw:null,preset:'laptop',custom:null,status:null,task:'bugfix',open:{},disc:[],local:[],agent:null,chat:[],chatBusy:false};
+
+const PRESETS={
+  laptop:{label:'Laptop: i7-13700H, 32 GB, Iris Xe',cpu:{name:'Intel Core i7-13700H',cores:14},ram:{totalGB:32,freeGB:22,type:"DDR5",mts:4800,modules:2},gpus:[{name:"Intel Iris Xe Graphics",integrated:true}],diskFreeGB:300},
+  pc:{label:'PC: i7-7700K, RX 580 8 GB, 16 GB RAM',cpu:{name:'Intel Core i7-7700K',cores:4},ram:{totalGB:16,freeGB:10,type:'DDR4',mts:2400,modules:2},gpus:[{name:'AMD Radeon RX 580',vramGB:8,vramFreeGB:7.5}],diskFreeGB:200},
+  pc3090:{label:'PC: i7-7700K mit gebrauchter RTX 3090, 16 GB RAM',cpu:{name:'Intel Core i7-7700K',cores:4},ram:{totalGB:16,freeGB:10,type:'DDR4',mts:2400,modules:2},gpus:[{name:'NVIDIA GeForce RTX 3090',vramGB:24,vramFreeGB:23.3}],diskFreeGB:200},
+  gamer:{label:'Gaming-PC: Ryzen 9 7950X, RTX 4090, 64 GB',cpu:{name:'AMD Ryzen 9 7950X',cores:16},ram:{totalGB:64,freeGB:48,type:'DDR5',mts:6000,modules:2},gpus:[{name:'NVIDIA GeForce RTX 4090',vramGB:24,vramFreeGB:23}],diskFreeGB:800},
+  max5090:{label:'Workstation: RTX 5090, 64 GB',cpu:{name:'AMD Ryzen 9 9950X',cores:16},ram:{totalGB:64,freeGB:50,type:'DDR5',mts:6000,modules:2},gpus:[{name:'NVIDIA GeForce RTX 5090',vramGB:32,vramFreeGB:31}],diskFreeGB:1500},
+  halo:{label:'Mini-PC: Ryzen AI Max+ 395, 128 GB',cpu:{name:'AMD Ryzen AI Max+ 395',cores:16},ram:{totalGB:128,freeGB:112,type:'LPDDR5X',mts:8000,modules:8},gpus:[{name:'AMD Radeon 8060S',integrated:true}],diskFreeGB:1500},
+  mac:{label:'MacBook Pro: M4 Max, 64 GB',cpu:{name:'Apple M4 Max',cores:16},ram:{totalGB:64,freeGB:46,type:'unified'},gpus:[{name:'Apple M4 Max',integrated:true}],diskFreeGB:600},
+  custom:{label:'Eigene Werte'}
+};
+const GPU_CHOICES=[['','Keine, nur Prozessor',0],['Intel Iris Xe Graphics','Intel Iris Xe (im Prozessor)',0],['Intel Arc Graphics','Intel Arc (im Prozessor)',0],['AMD Radeon 780M','AMD Radeon 780M (im Prozessor)',0],['AMD Radeon 8060S','AMD Radeon 8060S (Strix Halo)',0],['AMD Radeon RX 580','AMD Radeon RX 580',8],['AMD Radeon RX 6700 XT','AMD Radeon RX 6700 XT',12],['AMD Radeon RX 7800 XT','AMD Radeon RX 7800 XT',16],['AMD Radeon RX 7900 XTX','AMD Radeon RX 7900 XTX',24],['AMD Radeon RX 9070 XT','AMD Radeon RX 9070 XT',16],['Intel Arc B580','Intel Arc B580',12],['NVIDIA GeForce RTX 3060','NVIDIA RTX 3060',12],['NVIDIA GeForce RTX 3090','NVIDIA RTX 3090',24],['NVIDIA GeForce RTX 4060 Ti','NVIDIA RTX 4060 Ti',16],['NVIDIA GeForce RTX 4070','NVIDIA RTX 4070',12],['NVIDIA GeForce RTX 4090','NVIDIA RTX 4090',24],['NVIDIA GeForce RTX 5060 Ti','NVIDIA RTX 5060 Ti',16],['NVIDIA GeForce RTX 5070','NVIDIA RTX 5070',12],['NVIDIA GeForce RTX 5080','NVIDIA RTX 5080',16],['NVIDIA GeForce RTX 5090','NVIDIA RTX 5090',32],['Apple M1','Apple M1',0],['Apple M2 Pro','Apple M2 Pro',0],['Apple M3 Max','Apple M3 Max',0],['Apple M4','Apple M4',0],['Apple M4 Pro','Apple M4 Pro',0],['Apple M4 Max','Apple M4 Max',0],['Apple M5 Max','Apple M5 Max',0]];
+
+/* ---------- Speicher ---------- */
+const store={
+  get(){try{return JSON.parse(localStorage.getItem('kiz1')||'{}')}catch(e){return {}}},
+  set(o){try{localStorage.setItem('kiz1',JSON.stringify({...store.get(),...o}))}catch(e){}}
+};
+async function api(path,body){
+  const o=body===undefined?{cache:'no-store'}:{method:'POST',headers:{'Content-Type':'application/json','X-KIZ':'1'},body:JSON.stringify(body)};
+  const r=await fetch(path,o);const t=await r.text();let j;try{j=JSON.parse(t)}catch(e){j={error:t}}
+  if(!r.ok)throw new Error(j.error||('Fehler '+r.status));return j;
+}
+function persist(extra){
+  const o={settings:S.settings,calib:S.calib,preset:S.preset,custom:S.custom};
+  if(S.mode==='app')api('/api/state',{settings:S.settings,...(extra||{})}).catch(()=>{});
+  store.set(o);
+}
+
+/* ---------- Hardware ---------- */
+function gpuSpec(name){const n=(name||'').toLowerCase();if(!n)return null;for(const g of CAT.gpus)if(g.k.some(k=>n.includes(k)))return g;return null}
+function hwNorm(raw){
+  const r=raw||{};const ram=r.ram||{};const cpu=r.cpu||{};
+  const gpus=(r.gpus||[]).filter(g=>g&&g.name&&!/basic display|remote|virtual|parsec|mirage|microsoft/i.test(g.name));
+  let type=(ram.type||'').toUpperCase();
+  let ch=/LPDDR/.test(type)?2:clamp(ram.modules||2,1,2);
+  if(/threadripper|xeon|epyc/i.test(cpu.name||''))ch=clamp(ram.modules||4,2,8);
+  let bw=ram.mts?ram.mts*8*ch/1000:(/DDR5/.test(type)?76.8:51.2);
+  if(/LPDDR5/.test(type)&&ram.mts&&ram.modules>=8)bw=Math.max(bw,ram.mts*32/1000);
+  let gpu=null;
+  const disc=gpus.filter(g=>!g.integrated&&(g.vramGB||0)>=2).sort((a,b)=>(b.vramGB||0)-(a.vramGB||0))[0];
+  const pick=disc||gpus.find(g=>gpuSpec(g.name))||gpus[0];
+  if(pick){
+    const sp=gpuSpec(pick.name);
+    const apple=/apple/i.test(pick.name)||type==='UNIFIED';
+    const uni=!!(apple||(sp&&sp.unified)||pick.integrated);
+    gpu={name:pick.name,unified:uni,apple,vramGB:uni?0:(pick.vramGB||0),vramFreeGB:uni?0:(pick.vramFreeGB??Math.max(0,(pick.vramGB||0)-0.6)),
+      bw:sp?sp.bw:(uni?bw:Math.max(150,(pick.vramGB||4)*25)),tf:sp?sp.tf:(uni?0.8:4),eff:sp?sp.eff:0.55,known:!!sp};
+    if(apple)bw=gpu.bw; else if(uni)gpu.bw=Math.min(gpu.bw,bw||gpu.bw);
+  }
+  return {cpu:{name:cpu.name||'Unbekannter Prozessor',cores:cpu.cores||4},ram:{totalGB:ram.totalGB||16,freeGB:ram.freeGB??(ram.totalGB||16)*0.6,type:type||'DDR4',bw},gpu,diskFreeGB:r.diskFreeGB,os:r.os||''};
+}
+function curRaw(){
+  if(S.mode==='app'&&S.hwRaw&&!S.whatIf)return S.hwRaw;
+  if(S.preset==='custom'&&S.custom)return S.custom;
+  return PRESETS[S.preset]||PRESETS.laptop;
+}
+let HW=null;
+const hwKey=()=>[HW.cpu.name,HW.gpu?.name||'-',Math.round(HW.ram.totalGB)].join('|');
+
+/* ---------- Schätzung ---------- */
+const QF=[[2,0.55],[2.5,0.68],[3,0.8],[3.5,0.87],[4,0.93],[4.5,0.96],[5,0.98],[6,0.995],[8,1]];
+function qf(b){if(b<=QF[0][0])return QF[0][1];for(let i=1;i<QF.length;i++)if(b<=QF[i][0]){const[a,x]=QF[i-1],[c,y]=QF[i];return x+(y-x)*(b-a)/(c-a)}return 1}
+function calibFactors(){
+  const k=hwKey();const mine=S.calib.filter(c=>c.hw===k&&c.est>0&&c.gen>0);
+  const g=mine.length?clamp(median(mine.map(c=>c.gen/c.est)),0.25,4):1;
+  const pm=mine.filter(c=>c.pp>0&&c.estPp>0);
+  const p=pm.length?clamp(median(pm.map(c=>c.pp/c.estPp)),0.25,4):1;
+  return {g,p,n:mine.length};
+}
+let CF={g:1,p:1,n:0};
+function estimate(m,q,raw){
+  const h=HW,ctx=S.settings.ctx,res=S.settings.reserve,g=h.gpu;
+  const W=q.ramGB,kv=m.kvMBperK*ctx/1e6,ovh=0.5+0.04*W,need=W+kv+ovh;
+  const free=h.ram.freeGB-res,tightCap=h.ram.totalGB-res-4;
+  let place,aGpu=0,over=0,cpuW=W,gw=0;
+  if(g&&g.unified){
+    const cap=g.apple||/8060s|ai max/i.test(g.name)?0.75*h.ram.totalGB:h.ram.totalGB;
+    const pool=Math.min(free,cap),tp=Math.min(tightCap,cap);
+    place=need<=pool?'uni':need<=tp?'tight':'ssd';if(place==='ssd')over=(need-tp)/W;
+    aGpu=1;cpuW=0;
+  }else if(g&&g.vramFreeGB>0){
+    const vp=g.vramFreeGB-0.4;
+    if(need<=vp){place='gpu';aGpu=1;cpuW=0}
+    else{
+      gw=Math.max(0,vp-kv-ovh);if(gw<0.8)gw=0;
+      cpuW=W-gw;const rn=cpuW+0.5;
+      place=rn<=free?(gw>0?'split':'ram'):rn<=tightCap?'tight':'ssd';
+      if(place==='ssd')over=(rn-tightCap)/W;
+      if(m.arch==='moe'){const ne=0.1*W;aGpu=gw>=ne?0.25+0.75*(gw-ne)/(0.9*W):0.25*gw/ne}else aGpu=gw/W;
+    }
+  }else{place=need<=free?'ram':need<=tightCap?'tight':'ssd';if(place==='ssd')over=(need-tightCap)/W}
+  const B=m.activeB*q.bpw/8*1.05+kv*0.3;
+  const rb=h.ram.bw*0.32,gb_=g?g.bw*g.eff:1;
+  let t=(aGpu>0?B*aGpu/gb_:0)+B*(1-aGpu)/rb;
+  if(over>0)t+=B*Math.min(1,over)/1.2;
+  let gen=1/t;
+  const cpuPP=h.cpu.cores*50/(2*m.activeB);
+  const gpuPP=g?g.tf*1000/(2*m.activeB):0;
+  let pp;
+  if(place==='gpu'||place==='uni')pp=Math.max(gpuPP,g&&g.unified?cpuPP:0);
+  else if(place==='tight'&&g&&g.unified)pp=Math.max(gpuPP,cpuPP);
+  else if(g&&!g.unified&&gpuPP>0)pp=Math.max(cpuPP,512/(cpuW/12+512/gpuPP));
+  else pp=cpuPP;
+  if(place==='ssd')pp*=0.3;
+  gen*=CF.g;pp*=CF.p;
+  const fits=['gpu','uni','split','ram'].includes(place);
+  const ok=fits||(place==='tight'&&S.settings.tight);
+  const idx=m.index==null?null:m.index*qf(q.bpw);
+  return {m,q,place,need,W,kv,aGpu,gen,pp,fits,ok,idx,rawGen:gen/CF.g,rawPp:pp/CF.p};
+}
+function taskTime(e,task){
+  const out=task.outTok==null?e.m.aaTokens:task.outTok*e.m.outFactor;
+  return task.inTok/e.pp+out/e.gen;
+}
+function cloudTime(c,task){
+  if(task.outTok==null)return c.aaMin?c.aaMin*60:c.ttft+150000*c.outF/c.tps;
+  if(task.id==='bugfix'&&c.bugfixSec)return c.bugfixSec;
+  return c.ttft+task.outTok*c.outF/c.tps;
+}
+const PLACE={gpu:['Passt in die Grafikkarte','st-ok'],uni:['Passt','st-ok'],split:['Grafikkarte und RAM','st-ok'],ram:['Passt in den RAM','st-ok'],tight:['Knapp: Programme schließen','st-warn'],ssd:['Zu groß','st-bad']};
+let ALL=[],BEST={},PICKS={};
+function compute(){
+  HW=hwNorm(curRaw());CF=calibFactors();
+  ALL=[];BEST={};
+  for(const m of CAT.local){
+    const es=m.quants.map(q=>estimate(m,q));ALL.push(...es);
+    const okv=es.filter(e=>e.ok&&e.gen>=2);
+    BEST[m.id]=okv.length?okv.reduce((a,b)=>(b.idx*Math.min(1,b.gen/15)**0.3>a.idx*Math.min(1,a.gen/15)**0.3?b:a)):es.reduce((a,b)=>b.need<a.need?b:a);
+  }
+  const ok=ALL.filter(e=>e.ok&&e.idx!=null);
+  const arg=(arr,f)=>arr.length?arr.reduce((a,b)=>f(b)>f(a)?b:a):null;
+  const balF=e=>e.idx*Math.min(1,e.gen/25)**0.5;
+  const max=arg(ok.filter(e=>e.gen>=4),e=>e.idx+e.gen*1e-4);
+  const used=new Set(max?[max.m.id]:[]);
+  let fast=arg(ok.filter(e=>!used.has(e.m.id)&&e.idx>=1&&(!max||e.gen>=max.gen*1.3)),e=>Math.min(e.gen,60)+e.idx*0.5);
+  if(!fast&&max){const alt=arg(ok.filter(e=>e.m.id===max.m.id&&e.gen>=max.gen*1.25),e=>e.gen);fast=alt||null}
+  if(fast)used.add(fast.m.id);
+  let bal=arg(ok.filter(e=>e.gen>=6&&!used.has(e.m.id)),balF);
+  const bestBal=arg(ok.filter(e=>e.gen>=6),balF);
+  if(!bal||(bestBal&&balF(bal)<0.6*balF(bestBal)))bal=bestBal&&max&&bestBal!==max?bestBal:null;
+  PICKS={max,bal,fast};
+}
+
+/* ---------- Ansichten ---------- */
+const vName=e=>e.q.label||e.q.tag||'Standard';
+function mach(){
+  const h=HW;const g=h.gpu;
+  $('#mach').innerHTML=[
+    `<span class="chip">${S.mode==='app'?'Verbunden mit diesem Rechner':'Browser-Version'}</span>`,
+    `<span>${esc(h.cpu.name)}</span>`,
+    `<span class="num">${f0(h.ram.totalGB)} GB RAM, ${f1(h.ram.freeGB)} GB frei</span>`,
+    g?`<span>${esc(g.name)}${g.unified?'':', '+f0(g.vramGB)+' GB'}</span>`:'<span>Keine Grafikkarte</span>'
+  ].join('');
+}
+function memmap(){
+  const h=HW,g=h.gpu,res=S.settings.reserve;
+  const vFree=g&&!g.unified?Math.max(0,g.vramFreeGB-0.4):0;
+  const rFree=Math.max(0,h.ram.freeGB-res);
+  const uniCap=g&&g.unified&&(g.apple||/8060s|ai max/i.test(g.name))?0.75*h.ram.totalGB:Infinity;
+  const budget=g&&g.unified?Math.min(rFree,uniCap):vFree+rFree;
+  const rows=CAT.local.map(m=>BEST[m.id]);
+  const maxNeed=Math.max(...rows.map(e=>e.need));
+  const scale=Math.max(budget*1.2,Math.min(maxNeed,budget*2.2),8);
+  const pc=v=>clamp(v/scale*100,0,100);
+  $('#mm-sub').textContent=g&&g.unified
+    ?`${f1(budget)} GB frei für Modelle (gemeinsamer Speicher, ${f1(res)} GB Reserve abgezogen)`
+    :`${f1(budget)} GB frei für Modelle: ${f1(vFree)} GB Grafikspeicher und ${f1(rFree)} GB Arbeitsspeicher (${f1(res)} GB Reserve abgezogen)`;
+  const segs=g&&g.unified?[[0,budget,'var(--co)']]:[[0,vFree,'var(--co)'],[vFree,budget,'var(--cos)']];
+  $('#mm-scale').innerHTML=segs.map(([a,b,c])=>`<div class="mm-seg" style="left:${pc(a)}%;width:${pc(b)-pc(a)}%;background:${c}"></div>`).join('')+`<div class="mm-lim" style="left:calc(${pc(budget)}% - 1px)"></div>`;
+  $('#mm-scale').setAttribute('aria-label',`${f1(budget)} GB frei für Modelle`);
+  $('#lg-gpu').textContent=g&&g.unified?'im gemeinsamen Speicher, nutzt die Grafik im Prozessor':'im Grafikspeicher';
+  const step=scale>200?50:scale>80?20:scale>40?10:scale>16?4:2;
+  let t='';for(let v=step;v<=scale*0.94;v+=step)t+=`<span style="left:${pc(v)}%">${v} GB</span>`;
+  $('#mm-ticks').innerHTML=t;
+  const order=[...rows].sort((a,b)=>(b.idx??-1)-(a.idx??-1));
+  $('#mm-rows').innerHTML=order.map(e=>{
+    const gpuPart=e.place==='gpu'||e.place==='uni'||(e.place==='tight'&&g&&g.unified)?e.need:Math.min(e.need,vFree);
+    const restEnd=Math.min(e.need,budget);
+    let bars='';
+    const gp=g&&g.unified?Math.min(e.need,budget):Math.min(gpuPart,budget);
+    if(gp>0)bars+=`<i style="left:0;width:${pc(gp)}%;background:var(--co)"></i>`;
+    if(restEnd>gp)bars+=`<i style="left:${pc(gp)}%;width:${pc(restEnd)-pc(gp)}%;background:var(--cos)"></i>`;
+    if(e.need>budget)bars+=`<i class="hatch" style="left:${pc(budget)}%;width:${pc(e.need)-pc(budget)}%"></i>`;
+    const [pl,cls]=PLACE[e.place];
+    const sp=e.fits||e.place==='tight'?`${tps(e.gen)} Tokens/s`:'';
+    return `<div class="mm-row"><div class="mm-name">${esc(e.m.name)}<small>${esc(vName(e))}, ${gb(e.need)}${e.need>scale?' (über der Skala)':''}</small></div><div class="mm-bar">${bars}<span class="mm-lim" style="left:calc(${pc(budget)}% - 1px)"></span></div><div class="mm-st"><span class="${cls}">${pl}</span><br><span class="num mute">${sp}</span></div></div>`;
+  }).join('');
+  const disk=h.diskFreeGB?gb(h.diskFreeGB):'unbekannt';
+  const rt=S.status?.runtime;
+  $('#facts').innerHTML=[
+    ['Prozessor',esc(h.cpu.name),`${h.cpu.cores} Kerne`],
+    ['Arbeitsspeicher',`${f0(h.ram.totalGB)} GB ${esc(h.ram.type==='UNIFIED'?'gemeinsam':h.ram.type)}`,`${f0(h.ram.bw)} GB/s Bandbreite`],
+    ['Grafik',g?esc(g.name):'keine',g?(g.unified?'nutzt den Arbeitsspeicher':`${f1(g.vramFreeGB)} von ${f0(g.vramGB)} GB frei`)+(g.known?'':', Werte geschätzt'):'alles auf dem Prozessor'],
+    ['Speicherplatz frei',disk,S.mode==='app'?(rt?.installed?'llama.cpp '+esc(rt.version||'installiert'):'llama.cpp wird beim ersten Start geladen'):'Wert aus der Vorlage']
+  ].map(([a,b,c])=>`<div><span class="mute">${a}</span><b>${b}</b><span class="mute">${c}</span></div>`).join('');
+}
+const opusMed=()=>CAT.cloud.find(c=>c.id==='opus55-medium');
+function ibar(idx){const om=opusMed()?.index||51;return `<div class="ibar" title="Strich: Opus 5.5 medium"><i style="width:${clamp((idx||0)/70*100,0,100)}%"></i><s style="left:${om/70*100}%"></s></div>`}
+function picks(){
+  const bug=CAT.tasks.find(t=>t.id==='bugfix');
+  const roles=[['max','Am schlauesten','Das stärkste Modell, das bei dir noch flüssig läuft.'],['bal','Ausgewogen','Gute Antworten ohne langes Warten.'],['fast','Am schnellsten','Für kurze Fragen und Befehle.']];
+  const seen={};
+  $('#picks').innerHTML=roles.filter(([k])=>k==='max'||PICKS[k]).map(([k,label,why])=>{
+    const e=PICKS[k];
+    if(!e)return k==='max'?`<div class="pick"><span class="role">${label}</span><p class="mute">Kein Modell passt. Gib Speicher frei oder senke die Kontextlänge unter „Hardware und Einstellungen“.</p></div>`:`<div class="pick"><span class="role">${label}</span><p class="mute small" style="margin:0">Kein anderes Modell ist hier sinnvoll. Nimm die Empfehlung oben.</p></div>`;
+    const key=e.m.id+e.q.tag;const dup=seen[key];seen[key]=label;
+    const est=e.m.indexEstimated?' (geschätzt)':'';
+    return `<div class="pick"><div class="pick-h"><div><span class="role">${label}</span><h3>${esc(e.m.name)}</h3></div><span class="mute small">${esc(vName(e))}, ${PLACE[e.place][0]}</span></div>
+      ${dup?`<p class="mute small" style="margin:0">Gleiches Modell wie bei „${dup}“.</p>`:`<p class="small" style="margin:0">${why} ${esc(e.m.summary)}</p>`}
+      <div class="kv"><div>Intelligenz<b class="num">${e.idx==null?'–':f0(e.idx)}${est?'*':''}</b>${ibar(e.idx)}</div><div>Tempo<b class="num">${tps(e.gen)}</b>Tokens/s</div><div>Bugfix<b class="num">${dur(taskTime(e,bug))}</b>mit Agent</div><div>Download<b class="num">${gb(e.q.diskGB)}</b>${dur(e.q.diskGB*8/100*1000)} bei 100 Mbit</div></div>
+      <div class="acts"><button class="pri" data-start="${esc(e.m.id)}|${esc(e.q.tag)}">${S.mode==='app'?'Laden und starten':'So startest du es'}</button></div></div>`;
+  }).join('')+(Object.values(PICKS).some(e=>e&&e.m.indexEstimated)?'<p class="mute small">* Wert nicht im aktuellen Index gemessen, geschätzt.</p>':'')+`<p class="mute small">Strich in den Balken: Claude Opus 5.5 auf medium (${opusMed()?.index}).</p>`;
+}
+function snapshot(){
+  return {date:new Date().toISOString(),ramFree:HW.ram.freeGB,vramFree:HW.gpu?.vramFreeGB||0,cat:CAT.version,models:CAT.local.map(m=>m.id),picks:Object.fromEntries(Object.entries(PICKS).map(([k,e])=>[k,e?e.m.id+'|'+e.q.tag:null])),meas:S.calib.length};
+}
+function changes(){
+  const p=S.prevSnap;const li=[];
+  if(!p){li.push('Erster Start: Hardware und Empfehlungen sind gespeichert. Beim nächsten Start siehst du hier, was sich geändert hat.')}
+  else{
+    const d=new Date(p.date);li.push(`Letzter Start: ${d.toLocaleDateString('de-DE')} um ${d.toLocaleTimeString('de-DE',{hour:'2-digit',minute:'2-digit'})} Uhr.`);
+    const dr=HW.ram.freeGB-p.ramFree;
+    if(Math.abs(dr)>=1)li.push(`Freier Arbeitsspeicher: jetzt ${gb(HW.ram.freeGB)}, damals ${gb(p.ramFree)} (${dr>0?'+':''}${f1(dr)} GB).`);
+    else li.push(`Freier Arbeitsspeicher etwa gleich wie beim letzten Mal (${gb(HW.ram.freeGB)}).`);
+    const nm=CAT.local.filter(m=>!(p.models||[]).includes(m.id));
+    if(nm.length)li.push('Neu im Katalog: '+nm.map(m=>esc(m.name)).join(', ')+'.');
+    if(p.cat!==CAT.version)li.push(`Katalog aktualisiert: Stand ${esc(CAT.version)}.`);
+    const names={max:'Am schlauesten',bal:'Ausgewogen',fast:'Am schnellsten'};
+    for(const k of Object.keys(names)){const now=PICKS[k]?PICKS[k].m.id+'|'+PICKS[k].q.tag:null;if(p.picks&&p.picks[k]!==now&&now){const e=PICKS[k];li.push(`${names[k]} ist jetzt ${esc(e.m.name)} (${esc(vName(e))}).`)}}
+    if(S.calib.length>(p.meas||0))li.push(`${S.calib.length-(p.meas||0)} neue Messung(en) auf deiner Hardware, die Schätzungen sind angepasst.`);
+    if(li.length===2&&Math.abs(dr)<1)li.push('Sonst keine Änderungen.');
+  }
+  if(CF.n)li.push(`Schätzungen kalibriert mit ${CF.n} eigenen Messung(en): Tempo ×${f1(CF.g)}.`);
+  $('#changes').innerHTML=li.map(x=>`<li>${x}</li>`).join('');
+}
+function modelsTab(){
+  const qv=$('#q').value.trim().toLowerCase(),sort=$('#sort').value,only=$('#onlyfit').checked;
+  const bug=CAT.tasks.find(t=>t.id==='bugfix');
+  let rows=CAT.local.map(m=>BEST[m.id]).filter(e=>(!qv||(e.m.name+' '+e.m.maker).toLowerCase().includes(qv))&&(!only||e.ok));
+  const sk={idx:e=>-(e.idx??-1),tps:e=>-e.gen,ram:e=>e.need,new:e=>-(Date.parse(e.m.released)||0)}[sort];
+  rows.sort((a,b)=>sk(a)-sk(b));
+  $('#mtab tbody').innerHTML=rows.map(e=>{
+    const m=e.m,[pl,cls]=PLACE[e.place],open=S.open[m.id];
+    let h=`<tr class="mrow" data-m="${esc(m.id)}" aria-expanded="${!!open}"><td><b>${esc(m.name)}</b><br><span class="mute small">${esc(m.maker)}, ${esc(m.released)}</span></td><td class="num">${e.idx==null?'–':f0(e.idx)}${m.indexEstimated?'*':''}${ibar(e.idx)}</td><td>${esc(vName(e))}</td><td class="r num">${gb(e.need)}</td><td><span class="badge ${cls}">${pl}</span></td><td class="r num">${e.fits||e.place==='tight'?tps(e.gen)+' t/s':'–'}</td><td class="r num">${e.fits||e.place==='tight'?dur(taskTime(e,bug)):'–'}</td><td class="r num">${gb(e.q.diskGB)}</td></tr>`;
+    if(open){
+      const vs=ALL.filter(x=>x.m.id===m.id);
+      h+=`<tr class="det"><td colspan="8"><div class="grid"><div><p style="margin:0 0 6px">${esc(m.summary)}</p>${m.note?`<p class="mute small">${esc(m.note)}</p>`:''}<p class="small">${m.tags.map(t=>`<span class="badge" style="margin:0 4px 4px 0">${esc(t)}</span>`).join('')}</p><p class="small mute">${esc(m.arch==='moe'?'Mixture of Experts':'Dichtes Modell')}, ${f0(m.totalB)} Mrd. Parameter, Lizenz ${esc(m.license)}. <a href="${esc(m.source)}" style="color:var(--coi)">Auf Hugging Face</a></p></div>
+      <div><table><thead><tr><th>Variante</th><th class="r">Speicher</th><th>Passt?</th><th class="r">Tempo</th><th class="r">Qualität</th><th></th></tr></thead><tbody>${vs.map(x=>`<tr><td>${esc(vName(x))}<br><span class="mute small">${esc(x.q.hint||'')}${x.q.approx?', Größe ca.':''}</span></td><td class="r num">${gb(x.need)}</td><td><span class="${PLACE[x.place][1]} small">${PLACE[x.place][0]}</span></td><td class="r num">${x.fits||x.place==='tight'?tps(x.gen):'–'}</td><td class="r num">${f0(qf(x.q.bpw)*100)} %</td><td><button style="min-height:36px" data-start="${esc(m.id)}|${esc(x.q.tag)}">${S.mode==='app'?'Starten':'Befehl'}</button></td></tr>`).join('')}</tbody></table>
+      <p class="mute small">Qualität: wie viel der vollen Intelligenz nach der Kompression bleibt (geschätzt).</p>
+      <div class="cmd"><code>${esc(cmdFor(e))}</code><button data-copy="${esc(cmdFor(e))}">Kopieren</button></div></div></div></td></tr>`;
+    }
+    return h;
+  }).join('')||'<tr><td colspan="8" class="mute">Kein Modell passt zu deiner Suche.</td></tr>';
+  if(S.mode==='app')discTab();
+}
+function cmdFor(e){return `llama-server -hf ${e.q.repo}${e.q.tag?':'+e.q.tag:''} -c ${S.settings.ctx} --jinja`}
+function discTab(){
+  const box=$('#disc');if(!S.disc.length){box.hidden=true;return}box.hidden=false;
+  $('#dtab tbody').innerHTML=S.disc.map(d=>{
+    const m={id:'hf',name:d.id,arch:d.activeB<d.totalB?'moe':'dense',totalB:d.totalB,activeB:d.activeB,kvMBperK:30,outFactor:1.2,aaTokens:150000,index:null};
+    const e=estimate(m,{tag:'',bpw:4.8,ramGB:d.totalB*0.6,diskGB:d.totalB*0.6});const[pl,cls]=PLACE[e.place];
+    return `<tr><td><b>${esc(d.id)}</b><br><span class="mute small">${f0(d.downloads||0)} Downloads</span></td><td class="r num">${f0(d.totalB)} Mrd.${d.activeB<d.totalB?`, ${f1(d.activeB)} aktiv`:''}</td><td><span class="badge ${cls}">${pl}</span></td><td class="r num">${e.fits?tps(e.gen)+' t/s':'–'}</td><td><button style="min-height:36px" data-hf="${esc(d.id)}">Ausprobieren</button></td></tr>`;
+  }).join('');
+}
+function compare(){
+  const task=CAT.tasks.find(t=>t.id===S.task);
+  $('#tasks').innerHTML=CAT.tasks.map(t=>`<button aria-pressed="${t.id===S.task}" data-task="${t.id}">${esc(t.name)}</button>`).join('');
+  $('#task-desc').textContent=task.desc+(task.outTok?`: etwa ${f0(task.inTok)} Tokens lesen und ${f0(task.outTok)} schreiben.`:'. Lokal mit der Token-Menge gerechnet, die das Modell im Index braucht.');
+  const loc=CAT.local.map(m=>BEST[m.id]).filter(e=>e.ok&&e.idx!=null).sort((a,b)=>b.idx-a.idx).slice(0,6);
+  const items=[...loc.map(e=>({l:e.m.name,s:vName(e)+', deine Hardware',t:taskTime(e,task),i:e.idx,loc:1,est:e.m.indexEstimated})),
+    ...CAT.cloud.map(c=>({l:c.name,s:[c.effort,c.est?'geschätzt':''].filter(Boolean).join(', ')||'Cloud',t:cloudTime(c,task),i:c.index,loc:0}))].sort((a,b)=>a.t-b.t);
+  const lo=Math.log10(Math.max(1,Math.min(...items.map(x=>x.t))*0.7)),hi=Math.log10(Math.max(...items.map(x=>x.t))*1.15);
+  const w=t=>clamp((Math.log10(t)-lo)/(hi-lo)*100,2,100);
+  $('#tb').innerHTML=items.map(x=>`<div class="tb-row"><div class="tb-l">${esc(x.l)}<small>${esc(x.s)}</small></div><div class="tb-b"><i style="width:${w(x.t)}%;background:${x.loc?'var(--co)':'var(--cl)'}"></i></div><div class="tb-v num">${dur(x.t)}</div></div>`).join('');
+  drawScatter(items);
+  $('#ctab tbody').innerHTML=CAT.cloud.map(c=>`<tr><td><b>${esc(c.name)}</b>${c.open?'<br><span class="mute small">offen, aber zu groß für zuhause</span>':''}</td><td>${esc(c.effort||'–')}</td><td class="r num">${c.index??'–'}</td><td class="r num">${f0(c.tps)} t/s${c.est?'*':''}</td><td class="r num">${c.aaMin?dur(c.aaMin*60):'–'}</td><td class="r num">${c.aaCost?'$'+n1.format(c.aaCost):'–'}</td></tr>`).join('');
+  $('#idxnote').textContent=`Intelligenz: ${CAT.indexName}. ${CAT.indexNote} * geschätzt. Kosten und Zeit pro schwerer Aufgabe laut Artificial Analysis. Lokal kostet nur Strom.`;
+}
+function drawScatter(items){
+  const svg=$('#sc');const W=svg.clientWidth||600,H=380,ml=40,mr=16,mt=14,mb=36;
+  const pts=items.filter(x=>x.i!=null);
+  const lo=Math.log10(Math.max(1,Math.min(...pts.map(x=>x.t))*0.6)),hi=Math.log10(Math.max(...pts.map(x=>x.t))*1.6);
+  const X=t=>ml+(Math.log10(t)-lo)/(hi-lo)*(W-ml-mr),Y=i=>mt+(1-i/70)*(H-mt-mb);
+  let s='';
+  for(const i of [0,10,20,30,40,50,60,70])s+=`<line x1="${ml}" x2="${W-mr}" y1="${Y(i)}" y2="${Y(i)}" stroke="var(--line)"/><text x="${ml-6}" y="${Y(i)+4}" text-anchor="end">${i}</text>`;
+  const ticks=[];let lastX=-1e9;
+  for(const t of [1,2,5,10,20,30,60,120,300,600,1200,1800,3600,7200,18000,36000,86400,172800,432000]){if(Math.log10(t)<lo||Math.log10(t)>hi)continue;const x=X(t);if(x-lastX>=70){ticks.push(t);lastX=x}}
+  for(const t of ticks)s+=`<line x1="${X(t)}" x2="${X(t)}" y1="${mt}" y2="${H-mb}" stroke="var(--line)"/><text x="${X(t)}" y="${H-mb+16}" text-anchor="middle">${dur(t)}</text>`;
+  s+=`<text x="${ml}" y="${H-4}">Wartezeit</text><text x="${ml+4}" y="${mt+12}">Intelligenz</text>`;
+  const placed=[];
+  for(const p of [...pts].sort((a,b)=>b.loc-a.loc)){
+    const x=X(p.t),y=Y(p.i);
+    s+=p.loc?`<circle cx="${x}" cy="${y}" r="7" fill="${p.est?'var(--bg)':'var(--co)'}" stroke="var(--co)" stroke-width="2.5"/>`:`<rect x="${x-5}" y="${y-5}" width="10" height="10" fill="var(--cl)"/>`;
+    const lab=p.l.replace('Claude ','')+(p.loc?'':(p.s&&p.s!=='Cloud'?' '+p.s.split(',')[0]:''));
+    const lw=lab.length*6.4;let lx=x+10,anchor='start';if(lx+lw>W-mr){lx=x-10;anchor='end'}
+    let ly=y+4;const bx=anchor==='start'?lx:lx-lw;
+    for(let k=0;k<6&&placed.some(r=>Math.abs(r.y-ly)<13&&bx<r.x+r.w&&bx+lw>r.x);k++)ly+=13;
+    placed.push({x:bx,y:ly,w:lw});
+    s+=`<text class="lab" x="${lx}" y="${ly}" text-anchor="${anchor}" style="${p.loc?'font-weight:600;fill:var(--coi)':''}">${esc(lab)}</text>`;
+  }
+  svg.setAttribute('viewBox',`0 0 ${W} ${H}`);svg.innerHTML=s;
+}
+function runner(){
+  const st=S.status?.server;const box=$('#run-body');
+  if(S.mode!=='app'&&!S.sim){box.innerHTML='<p class="mute">In der Browser-Version läuft kein Modell. Klick oben bei einer Empfehlung auf „So startest du es“ und dann auf „Vorführen“: Dann siehst du hier im Zeitraffer, wie Download, Laden und Messung im Programm ablaufen.</p>';return}
+  if(!st||st.phase==='idle'){box.innerHTML='<p class="mute">Noch kein Modell gestartet. Wähle oben eine Empfehlung oder ein Modell aus der Liste.</p>';return}
+  const ph={starting:'Startet',runtime:'Lädt llama.cpp',downloading:'Lädt das Modell herunter',loading:'Lädt das Modell in den Speicher',ready:'Bereit',error:'Fehler',stopped:'Gestoppt'}[st.phase]||st.phase;
+  const pct=st.totalGB>0?clamp(st.doneGB/st.totalGB*100,0,100):0;
+  let h=`${st.sim?'<p class="badge" style="margin:0 0 8px">Vorführung im Zeitraffer, nichts wird geladen</p>':''}<p><b>${esc(st.label||st.repo)}</b> <span class="mute">${esc(st.tag||'')}</span></p><p class="${st.phase==='error'?'st-bad':st.phase==='ready'?'st-ok':''}">${ph}${st.phase==='downloading'&&st.totalGB?`: ${f1(st.doneGB)} von ${f1(st.totalGB)} GB${st.mbps?`, ${f1(st.mbps)} MB/s, noch ${dur((st.totalGB-st.doneGB)*1000/st.mbps)}`:''}`:''}</p>`;
+  if(['downloading','runtime'].includes(st.phase))h+=`<div class="prog"><i style="width:${st.phase==='runtime'?st.runtimePct||0:pct}%"></i></div>`;
+  if(st.bench)h+=`<p class="num">${st.bench.sim?'Beispielmessung':'Gemessen'}: <b>${tps(st.bench.gen)} Tokens/s</b> schreiben, ${tps(st.bench.pp)} Tokens/s lesen${st.bench.est?` (geschätzt waren ${tps(st.bench.est)})`:''}.</p>`;
+  if(st.error)h+=`<p class="st-bad small">${esc(st.error)}</p>`;
+  if(st.log&&st.log.length)h+=`<details${st.phase==='error'?' open':''}><summary class="small mute">Protokoll</summary><pre class="log">${esc(st.log.slice(-14).join('\n'))}</pre></details>`;
+  h+=`<div class="acts" style="margin-top:10px">${['ready','loading','downloading','starting','runtime'].includes(st.phase)?'<button id="stop">Stoppen</button>':''}${st.phase==='ready'?'<a class="btn pri" href="#chat">Chatten</a><a class="btn" href="#agent">Coding-Agent</a>':''}</div>`;
+  box.innerHTML=h;
+}
+function chatState(){
+  const st=S.status?.server;const ready=(S.mode==='app'||S.sim)&&st&&st.phase==='ready';
+  $('#chat-state').textContent=S.sim?(ready?`Vorführung: ${st.label} schreibt hier so schnell, wie es auf der gewählten Hardware geschätzt ist (${tps(st.bench?.gen||st.gen)} Tokens/s). Die Antworten sind feste Beispiele.`:'Die Vorführung läuft noch. Sobald das Modell bereit ist, kannst du hier schreiben.'):S.mode!=='app'?'Der Chat läuft im Programm, weil das Modell auf deinem Rechner arbeitet. Starte im Cockpit eine Vorführung, dann siehst du hier, wie schnell das Modell auf deiner Hardware schreiben würde.':ready?`Läuft: ${st.label||st.repo}. Alles bleibt auf diesem Rechner.`:'Starte zuerst ein Modell im Cockpit.';
+  $('#ci').disabled=!ready;$('#csend').disabled=!ready||S.chatBusy;
+  $('#msgs').innerHTML=S.chat.map(m=>`<div class="msg ${m.r==='user'?'u':'a'}">${m.think?`<details><summary>Gedanken</summary>${esc(m.think)}</details>`:''}${esc(m.c)}${m.stat?`<div class="mute small" style="margin-top:6px">${esc(m.stat)}</div>`:''}</div>`).join('');
+  $('#msgs').scrollTop=1e9;
+}
+function agentTab(){
+  const base=S.mode==='app'?location.origin+'/v1':'http://127.0.0.1:7777/v1';
+  const st=S.status?.server;const alias=st?.alias||'lokal';
+  const a=S.agent||{};
+  const steps=S.mode!=='app'
+    ?[`Lade das Programm von <a href="https://github.com/DerSchranner1/ki-launcher" style="color:var(--coi)">GitHub</a> und starte es.`,'Starte im Cockpit eine Empfehlung.','Komm hierher zurück, wähle deinen Projektordner und klick auf „OpenCode starten“.']
+    :[a.opencode?`OpenCode ist installiert${a.version?' ('+esc(a.version)+')':''}.`:(a.npm?'OpenCode fehlt. <button id="oc-inst">OpenCode installieren</button> <span class="mute small">(über npm)</span>':'OpenCode fehlt. Installiere es von <a href="https://opencode.ai" style="color:var(--coi)">opencode.ai</a> und klick dann auf „Neu prüfen“. <button id="oc-check">Neu prüfen</button>'),
+      st&&st.phase==='ready'?`Modell läuft: ${esc(st.label||st.repo)}.`:'Starte zuerst im Cockpit ein Modell.',
+      `<label class="mute small" style="display:grid;gap:6px">Projektordner<input type="text" id="oc-dir" value="${esc(a.lastDir||'')}" placeholder="${S.status?.os==='windows'?'C:\\Users\\du\\projekte\\mein-projekt':'/home/du/projekte/mein-projekt'}"></label><div class="row" style="margin-top:8px"><button class="pri" id="oc-go" ${a.opencode&&st&&st.phase==='ready'?'':'disabled'}>OpenCode starten</button><span class="small" id="oc-msg"></span></div>`];
+  $('#agent-steps').innerHTML=steps.map(s=>`<li>${s}</li>`).join('');
+  const sn=[
+    ['OpenCode (opencode.json)',JSON.stringify({$schema:'https://opencode.ai/config.json',model:'kizentrale/'+alias,provider:{kizentrale:{npm:'@ai-sdk/openai-compatible',name:'KI-Zentrale (lokal)',options:{baseURL:base},models:{[alias]:{name:alias}}}}},null,2)],
+    ['Aider',`aider --openai-api-base ${base} --openai-api-key lokal --model openai/${alias}`],
+    ['Continue (VS Code, config.yaml)',`models:\n  - name: KI-Zentrale\n    provider: openai\n    model: ${alias}\n    apiBase: ${base}\n    apiKey: lokal`],
+    ['Jedes andere Werkzeug',`Adresse: ${base}\nAPI-Schlüssel: beliebig, z. B. lokal\nModell: ${alias}`]
+  ];
+  $('#snips').innerHTML=sn.map(([t,c])=>`<div class="pan"><div class="row" style="justify-content:space-between"><h3>${esc(t)}</h3><button data-copy="${esc(c)}" style="min-height:36px">Kopieren</button></div><pre><code>${esc(c)}</code></pre></div>`).join('');
+}
+function settingsTab(){
+  $('#ctx').value=String(S.settings.ctx);$('#res').value=S.settings.reserve;$('#resv').textContent=f1(S.settings.reserve)+' GB';$('#tight').checked=!!S.settings.tight;
+  const app=S.mode==='app';
+  $('#hw-src').textContent=app?(S.whatIf?'Was-wäre-wenn: Die Empfehlungen rechnen mit der gewählten Vorlage statt mit deiner echten Hardware.':'Von diesem Rechner gemessen. Freier Speicher wird alle 10 Sekunden aktualisiert.'):'Wähle eine Vorlage oder trag deine Werte ein. Die Browser-Version kann deine Hardware nicht genau auslesen.';
+  const opts=(app?[['real','Dieser Rechner (gemessen)']]:[]).concat(Object.entries(PRESETS).map(([k,p])=>[k,p.label]));
+  $('#preset').innerHTML=opts.map(([k,l])=>`<option value="${k}">${esc(l)}</option>`).join('');
+  $('#preset').value=app&&!S.whatIf?'real':S.preset;
+  $('#hwref').hidden=!app;
+  const r=curRaw();const g=(r.gpus||[])[0]||{};
+  const edit=S.preset==='custom'&&(!app||S.whatIf);
+  const fields=[['RAM gesamt (GB)','ramT',r.ram?.totalGB],['RAM gerade frei (GB)','ramF',r.ram?.freeGB],['RAM-Typ','ramType',r.ram?.type],['RAM-Takt (MT/s)','mts',r.ram?.mts],['Prozessorkerne','cores',r.cpu?.cores],['Grafik','gpu',g.name||''],['Grafikspeicher (GB)','vram',g.vramGB||0],['Grafikspeicher frei (GB)','vramF',g.vramFreeGB??g.vramGB??0]];
+  $('#hwform').innerHTML=fields.map(([l,id,v])=>{
+    if(id==='ramType')return `<label>${l}<select id="f-${id}" ${edit?'':'disabled'}>${['DDR4','DDR5','LPDDR5','LPDDR5X','unified'].map(t=>`<option ${String(v).toUpperCase()===t.toUpperCase()?'selected':''} value="${t}">${t==='unified'?'Apple (gemeinsam)':t}</option>`).join('')}</select></label>`;
+    if(id==='gpu')return `<label>${l}<select id="f-gpu" ${edit?'':'disabled'}>${(GPU_CHOICES.some(c=>c[0]===v)?GPU_CHOICES:[[v,v,0],...GPU_CHOICES]).map(([n,t])=>`<option value="${esc(n)}" ${n===v?'selected':''}>${esc(t)}</option>`).join('')}</select></label>`;
+    return `<label>${l}<input type="number" step="0.5" min="0" inputmode="decimal" id="f-${id}" value="${v==null||v===''?'':typeof v==='number'?Math.round(v*10)/10:v}" ${edit?'':'disabled'}></label>`;
+  }).join('');
+  if(!edit)$('#hwform').insertAdjacentHTML('beforeend',`<p class="mute small" style="grid-column:1/-1;margin:0">${app&&!S.whatIf?'Werte gemessen.':'Zum Ändern „Eigene Werte“ wählen.'}</p>`);
+  $('#cal-m').innerHTML=CAT.local.map(m=>`<option value="${m.id}">${esc(m.name)}</option>`).join('');
+  $('#calform').hidden=app;
+  $('#cal-sum').textContent=CF.n?`${CF.n} Messung(en) auf dieser Hardware. Tempo-Schätzungen ×${f1(CF.g)}${CF.p!==1?`, Lesen ×${f1(CF.p)}`:''}.`:(app?'Noch keine Messung. Das Programm misst automatisch, sobald ein Modell läuft.':'Noch keine Messung. Wenn du ein Modell schon einmal laufen hattest, trag hier die Tokens pro Sekunde ein.');
+  const mine=S.calib.filter(c=>c.hw===hwKey());
+  $('#cal-list').innerHTML=mine.length?`<table><tbody>${mine.slice(-6).reverse().map(c=>`<tr><td>${esc(c.name||c.model)}</td><td class="r num">${tps(c.gen)} statt ${tps(c.est)} t/s</td><td class="mute small">${new Date(c.date).toLocaleDateString('de-DE')}</td></tr>`).join('')}</tbody></table>`:'';
+  $('#cat-info').innerHTML=`Stand <b>${esc(CAT.version)}</b>, ${CAT.local.length} lokale und ${CAT.cloud.length} Cloud-Modelle. Quelle: ${esc(S.catSource||'in die Seite eingebaut')}.`;
+  $('#cat-reload').hidden=!app;
+  $('#lan').hidden=!app;$('#localm').hidden=!app;
+  if(app){
+    $('#lan-on').checked=!!S.status?.lan?.on;
+    $('#lan-url').innerHTML=S.status?.lan?.on?`Am Handy öffnen: <b>${esc(S.status.lan.url||'')}</b>`:'';
+    $('#localm-list').innerHTML=S.local.length?`<table><tbody>${S.local.map(l=>`<tr><td>${esc(l.name)}</td><td class="r num">${gb(l.sizeGB)}</td><td><button style="min-height:36px" data-del="${esc(l.key)}">Löschen</button></td></tr>`).join('')}</tbody></table>`:'<p class="mute small">Noch nichts geladen.</p>';
+  }
+}
+function footer(){
+  $('#foot-idx').textContent=`Intelligenz: ${CAT.indexName}, Katalog-Stand ${CAT.version}. ${CAT.indexNote}`;
+  $('#srcs').innerHTML=CAT.sources.map(s=>`<li><a href="${esc(s.url)}">${esc(s.name)}</a></li>`).join('');
+}
+function render(){
+  compute();mach();memmap();picks();changes();modelsTab();compare();runner();chatState();agentTab();settingsTab();
+}
+function renderLive(){compute();mach();memmap();picks();modelsTab();compare();runner();chatState()}
+
+/* ---------- Navigation ---------- */
+const VIEWS=['cockpit','modelle','vergleich','chat','agent','einstellungen'];
+function route(){
+  const v=VIEWS.includes(location.hash.slice(1))?location.hash.slice(1):'cockpit';
+  for(const x of VIEWS)$('#v-'+x).classList.toggle('on',x===v);
+  for(const a of document.querySelectorAll('nav.tabs a')){if(a.getAttribute('href')==='#'+v)a.setAttribute('aria-current','page');else a.removeAttribute('aria-current')}
+  if(v==='vergleich')compare();
+}
+addEventListener('hashchange',route);
+
+/* ---------- Aktionen ---------- */
+function dialog(html){$('#dlg-body').innerHTML=html+'<div class="acts"><button id="dlg-x">Schließen</button></div>';$('#dlg').showModal()}
+async function start(mid,tag){
+  const m=CAT.local.find(x=>x.id===mid);const q=m.quants.find(x=>x.tag===tag)||m.quants[0];const e=estimate(m,q);
+  if(S.mode!=='app'){
+    dialog(`<h3>${esc(m.name)} starten</h3><p>Im Browser kann nichts installiert werden. Mit dem Programm reicht ein Klick. Hier kannst du den Ablauf im Zeitraffer ansehen und danach im Chat erleben, wie schnell das Modell schreiben würde.</p><div class="acts" style="margin:0 0 14px"><button class="pri" data-sim="${esc(m.id)}|${esc(q.tag)}">Vorführen</button></div><p>Ohne Programm geht es so:</p><ol><li>llama.cpp installieren: <code>winget install llama.cpp</code> (Windows) oder <code>brew install llama.cpp</code> (Mac).</li><li>Diesen Befehl ausführen. Er lädt ${gb(q.diskGB)} herunter und startet einen Server:</li></ol><div class="cmd"><code>${esc(cmdFor(e))}</code><button data-copy="${esc(cmdFor(e))}">Kopieren</button></div><p class="small">Danach erreichst du den Chat unter <code>http://127.0.0.1:8080</code>. Für OpenCode siehe „Coding-Agent“.</p><p class="small"><a href="https://github.com/DerSchranner1/ki-launcher" style="color:var(--coi)">KI-Zentrale herunterladen</a></p>`);
+    return;
+  }
+  if(!e.fits&&!confirm2(e))return;
+  try{await api('/api/model/start',{repo:q.repo,tag:q.tag,alias:m.id,label:m.name,ctx:S.settings.ctx,expectGB:q.diskGB,modelId:m.id,estGen:e.rawGen,estPp:e.rawPp,hw:hwKey()});location.hash='#cockpit';poll(true)}
+  catch(err){dialog(`<h3>Start fehlgeschlagen</h3><p>${esc(err.message)}</p>`)}
+}
+function confirm2(e){return window.__force||(dialog(`<h3>Passt eigentlich nicht</h3><p>${esc(e.m.name)} braucht etwa ${gb(e.need)}, frei sind gerade weniger. Schließ andere Programme oder nimm eine kleinere Variante. Wenn du es trotzdem versuchst, wird es sehr langsam.</p><div class="acts"><button class="pri" id="force" data-start="${esc(e.m.id)}|${esc(e.q.tag)}">Trotzdem starten</button></div>`),false)}
+document.addEventListener('click',async ev=>{
+  const t=ev.target.closest('button,tr.mrow');if(!t)return;
+  if(t.id==='dlg-x'){$('#dlg').close();return}
+  if(t.dataset.copy!==undefined){try{await navigator.clipboard.writeText(t.dataset.copy);t.textContent='Kopiert'}catch(e){t.textContent='Markieren und kopieren'}setTimeout(()=>t.textContent='Kopieren',1800);return}
+  if(t.dataset.start){const[m,q]=t.dataset.start.split('|');if(t.id==='force'){window.__force=true;$('#dlg').close()}await start(m,q);window.__force=false;return}
+  if(t.dataset.hf){try{await api('/api/model/start',{repo:t.dataset.hf,tag:'',alias:'hf-modell',label:t.dataset.hf,ctx:S.settings.ctx});location.hash='#cockpit';poll(true)}catch(e){dialog(`<p>${esc(e.message)}</p>`)}return}
+  if(t.dataset.sim){const[m,q]=t.dataset.sim.split('|');$('#dlg').close();simStart(m,q);return}
+  if(t.dataset.task){S.task=t.dataset.task;compare();return}
+  if(t.dataset.del){try{await api('/api/local/delete',{key:t.dataset.del});await loadLocal();settingsTab()}catch(e){dialog(`<p>${esc(e.message)}</p>`)}return}
+  if(t.classList.contains('mrow')){const id=t.dataset.m;S.open[id]=!S.open[id];modelsTab();return}
+  if(t.id==='stop'){if(S.sim){clearInterval(S.simT);S.status.server.phase='stopped';runner();chatState();return}await api('/api/model/stop',{}).catch(()=>{});poll(true);return}
+  if(t.id==='hwref'){await refreshHw();return}
+  if(t.id==='cal-reset'){const k=hwKey();S.calib=S.calib.filter(c=>c.hw!==k);persist({calibReset:k});render();return}
+  if(t.id==='cat-reload'){await loadCatalog(true);render();return}
+  if(t.id==='oc-inst'){t.disabled=true;t.textContent='Installiert…';try{await api('/api/agent/install',{});await loadAgent()}catch(e){dialog(`<p>${esc(e.message)}</p>`)}agentTab();return}
+  if(t.id==='oc-check'){await loadAgent();agentTab();return}
+  if(t.id==='oc-go'){const dir=$('#oc-dir').value.trim();const msg=$('#oc-msg');if(!dir){msg.textContent='Gib zuerst einen Projektordner an.';msg.className='small st-bad';return}
+    try{await api('/api/agent/launch',{folder:dir});msg.textContent='OpenCode öffnet sich in einem neuen Fenster.';msg.className='small st-ok';if(S.agent)S.agent.lastDir=dir}catch(e){msg.textContent=e.message;msg.className='small st-bad'}return}
+});
+$('#q').addEventListener('input',modelsTab);$('#sort').addEventListener('change',modelsTab);$('#onlyfit').addEventListener('change',modelsTab);
+$('#ctx').addEventListener('change',e=>{S.settings.ctx=+e.target.value;persist();renderLive()});
+$('#res').addEventListener('input',e=>{S.settings.reserve=+e.target.value;$('#resv').textContent=f1(S.settings.reserve)+' GB';persist();renderLive()});
+$('#tight').addEventListener('change',e=>{S.settings.tight=e.target.checked;persist();renderLive()});
+$('#preset').addEventListener('change',e=>{
+  const v=e.target.value;
+  if(v==='real'){S.whatIf=false}else{S.whatIf=S.mode==='app';S.preset=v;if(v==='custom'&&!S.custom)S.custom=JSON.parse(JSON.stringify(S.hwRaw||PRESETS.laptop))}
+  persist();render();
+});
+$('#hwform').addEventListener('change',()=>{
+  if(S.preset!=='custom')return;const n=id=>{const el=$('#f-'+id);return el?+el.value:0};
+  const gname=$('#f-gpu').value;const ch=GPU_CHOICES.find(c=>c[0]===gname);
+  const vram=n('vram')||(ch?ch[2]:0);
+  const sp=gpuSpec(gname);const integ=!!(sp&&sp.unified)||/apple/i.test(gname);
+  S.custom={label:'Eigene Werte',cpu:{name:'Eigener Prozessor',cores:n('cores')||8},ram:{totalGB:n('ramT')||16,freeGB:n('ramF')||8,type:$('#f-ramType').value,mts:n('mts')||0,modules:2},gpus:gname?[{name:gname,integrated:integ,vramGB:integ?0:vram,vramFreeGB:integ?0:Math.min(n('vramF')||vram,vram)}]:[],diskFreeGB:null};
+  persist();render();
+});
+$('#calform').addEventListener('submit',ev=>{
+  ev.preventDefault();const v=+$('#cal-v').value;const err=$('#cal-err');
+  if(!(v>0)){err.textContent='Gib die gemessenen Tokens pro Sekunde ein, zum Beispiel 12.';return}err.textContent='';
+  const m=CAT.local.find(x=>x.id===$('#cal-m').value);const e=BEST[m.id];
+  S.calib.push({hw:hwKey(),model:m.id,name:m.name,tag:e.q.tag,gen:v,est:e.rawGen,date:new Date().toISOString()});
+  $('#cal-v').value='';persist();render();
+});
+$('#lan-on')?.addEventListener('change',async e=>{try{await api('/api/settings',{lan:e.target.checked});await poll(true)}catch(x){dialog(`<p>${esc(x.message)}</p>`)}settingsTab()});
+$('#compose').addEventListener('submit',async ev=>{
+  ev.preventDefault();const txt=$('#ci').value.trim();if(!txt||S.chatBusy)return;
+  S.chat.push({r:'user',c:txt});$('#ci').value='';const a={r:'assistant',c:'',think:''};S.chat.push(a);S.chatBusy=true;chatState();
+  if(S.sim){await simReply(txt,a);S.chatBusy=false;chatState();return}
+  const t0=performance.now();let first=0,toks=0;
+  try{
+    const r=await fetch('/v1/chat/completions',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({model:S.status?.server?.alias||'lokal',stream:true,messages:S.chat.filter(m=>m!==a).map(m=>({role:m.r,content:m.c}))})});
+    if(!r.ok)throw new Error('Modell antwortet nicht ('+r.status+')');
+    const rd=r.body.getReader();const dec=new TextDecoder();let buf='';let tim=null;
+    for(;;){const{value,done}=await rd.read();if(done)break;buf+=dec.decode(value,{stream:true});let i;
+      while((i=buf.indexOf('\n'))>=0){const line=buf.slice(0,i).trim();buf=buf.slice(i+1);if(!line.startsWith('data:'))continue;const d=line.slice(5).trim();if(d==='[DONE]')continue;
+        try{const j=JSON.parse(d);const dl=j.choices?.[0]?.delta||{};if(dl.content){a.c+=dl.content;toks++}if(dl.reasoning_content){a.think+=dl.reasoning_content;toks++}if(!first&&toks)first=performance.now();if(j.timings)tim=j.timings}catch(e){}}
+      chatState();}
+    const sec=(performance.now()-(first||t0))/1000;
+    a.stat=tim?`${tps(tim.predicted_per_second)} Tokens/s, ${tim.predicted_n} Tokens`:`${tps(toks/Math.max(sec,0.1))} Tokens/s`;
+  }catch(e){a.c=a.c||('Fehler: '+e.message)}
+  S.chatBusy=false;chatState();
+});
+$('#ci').addEventListener('keydown',e=>{if(e.key==='Enter'&&!e.shiftKey){e.preventDefault();$('#compose').requestSubmit()}});
+new ResizeObserver(()=>{if($('#v-vergleich').classList.contains('on'))compare()}).observe($('#sc'));
+
+/* ---------- Vorführung (Browser-Version) ---------- */
+function simStart(mid,tag){
+  const m=CAT.local.find(x=>x.id===mid);const q=m.quants.find(x=>x.tag===tag)||m.quants[0];const e=estimate(m,q);
+  clearInterval(S.simT);S.sim=true;S.chat=[];
+  const gen=Math.max(e.gen||0,0.5),pp=Math.max(e.pp||0,5);
+  const srv={phase:'runtime',label:m.name,repo:q.repo,tag:q.tag,alias:m.id,totalGB:q.diskGB,doneGB:0,mbps:0,runtimePct:0,log:[],sim:true,gen,pp};
+  S.status={...(S.status||{}),server:srv};
+  const t0=performance.now();const L=x=>{if(srv.log[srv.log.length-1]!==x)srv.log.push(x)};
+  S.simT=setInterval(()=>{
+    const t=(performance.now()-t0)/1000;
+    if(t<1.6){srv.runtimePct=Math.min(100,t/1.6*100);L('llama.cpp (Vulkan-Fassung) wird geladen')}
+    else if(t<10){srv.phase='downloading';srv.runtimePct=100;srv.doneGB=q.diskGB*(t-1.6)/8.4;srv.mbps=12.5;L('Download von huggingface.co/'+q.repo+(q.tag?' ('+q.tag+')':''))}
+    else if(t<12.5){srv.phase='loading';srv.doneGB=q.diskGB;srv.mbps=0;L('load_tensors: Modell wird in den Speicher geladen')}
+    else{srv.phase='ready';L('Server bereit, Tempo wird gemessen');const j=0.92+Math.random()*0.12;srv.bench={gen:gen*j,pp:pp*(0.9+Math.random()*0.15),est:gen,date:'sim',sim:true};clearInterval(S.simT)}
+    runner();chatState();
+  },200);
+  location.hash='#cockpit';runner();chatState();
+}
+const SIM_ANSWERS=[
+ [/python|skript|script|code|duplikat|programm|funktion/i,"Hier ist ein kurzes Python-Skript, das doppelte Dateien in einem Ordner findet. Es vergleicht die Dateien über ihren SHA-256-Hash, also auch dann, wenn die Namen verschieden sind.\n\nimport hashlib, sys\nfrom pathlib import Path\n\ndef hash_datei(p, block=1 << 20):\n    h = hashlib.sha256()\n    with open(p, 'rb') as f:\n        while chunk := f.read(block):\n            h.update(chunk)\n    return h.hexdigest()\n\nordner = Path(sys.argv[1] if len(sys.argv) > 1 else '.')\ngesehen = {}\nfor p in ordner.rglob('*'):\n    if p.is_file():\n        gesehen.setdefault(hash_datei(p), []).append(p)\n\nfor h, dateien in gesehen.items():\n    if len(dateien) > 1:\n        print('Doppelt:', *dateien, sep='\\n  ')\n\nStarte es mit: python duplikate.py C:\\Fotos"],
+ [/servus|hallo|hi\b|wer bist|was kannst/i,"Servus! Ich bin ein Sprachmodell, das komplett auf deinem Rechner läuft. Ich kann Fragen beantworten, Texte schreiben und mit dem Coding-Agent Code in deinem Projekt lesen und ändern. Nichts davon geht ins Internet."],
+ [/bug|fehler|error|warum/i,"Schick mir die Fehlermeldung und die betroffene Funktion. Ich lese zuerst, wo der Wert herkommt, prüfe die Randfälle (leere Liste, None, falscher Typ) und schlage dann eine kleine Änderung mit Test vor. Mit dem Coding-Agent kann ich die Dateien direkt öffnen und den Test selbst laufen lassen."],
+ [/./,"Gute Frage. In dieser Vorführung antworte ich mit festen Beispieltexten. Im Programm antwortet hier das echte Modell, und zwar ungefähr in dem Tempo, in dem dieser Text gerade erscheint. Probier zum Beispiel: „Schreib mir ein Python-Skript, das Duplikate in einem Ordner findet“."]
+];
+async function simReply(txt,a){
+  const st=S.status.server;const gen=st.bench?.gen||st.gen||5;const pp=st.bench?.pp||st.pp||50;
+  const ans=SIM_ANSWERS.find(([re])=>re.test(txt))[1];
+  const inTok=Math.max(40,Math.round(txt.length/4)+30);
+  await new Promise(r=>setTimeout(r,Math.min(6000,inTok/pp*1000)));
+  const parts=ans.match(/\s*\S{1,4}|\s+/g)||[ans];const t0=performance.now();
+  for(let i=0;i<parts.length;i++){
+    a.c+=parts[i];
+    const due=t0+(i+1)*1000/Math.min(gen,120);const wait=due-performance.now();
+    if(wait>0)await new Promise(r=>setTimeout(r,wait));
+    if(i%2===0||i===parts.length-1)chatState();
+    if(!S.sim||S.status?.server?.phase!=='ready'){a.c+=' …';break}
+  }
+  a.stat=`${tps(gen)} Tokens/s, ${parts.length} Tokens (Vorführung)`;
+}
+
+/* ---------- Programm-Modus ---------- */
+let pollT=null;
+async function poll(fast){
+  clearTimeout(pollT);
+  try{
+    const st=await api('/api/status');const was=S.status?.server?.phase;S.status=st;
+    if(st.hw){const old=S.hwRaw;S.hwRaw=st.hw;if(!old||Math.abs((old.ram?.freeGB||0)-(st.hw.ram?.freeGB||0))>0.4||Math.abs(((old.gpus||[])[0]?.vramFreeGB||0)-((st.hw.gpus||[])[0]?.vramFreeGB||0))>0.4)renderLive()}
+    if(st.state?.calib)S.calib=st.state.calib;
+    runner();chatState();
+    if(was!=='ready'&&st.server?.phase==='ready'){agentTab();renderLive()}
+    if(st.server?.bench&&!S.benchSeen?.[st.server.bench.date]){S.benchSeen={...(S.benchSeen||{}),[st.server.bench.date]:1};renderLive();settingsTab()}
+  }catch(e){}
+  const busy=['starting','runtime','downloading','loading'].includes(S.status?.server?.phase);
+  pollT=setTimeout(poll,busy||fast?1500:10000);
+}
+async function refreshHw(){try{const h=await api('/api/hw?refresh=1');S.hwRaw=h;render()}catch(e){}}
+async function loadCatalog(force){try{const c=await api('/api/catalog'+(force?'?refresh=1':''));if(c&&c.local){S.catSource=c._source;delete c._source;CAT=c}}catch(e){}}
+async function loadLocal(){try{S.local=(await api('/api/local')).models||[]}catch(e){S.local=[]}}
+async function loadAgent(){try{S.agent={...(S.agent||{}),...(await api('/api/agent'))}}catch(e){}}
+async function loadDisc(){try{S.disc=(await api('/api/discover')).models||[];modelsTab()}catch(e){}}
+
+async function init(){
+  const saved=store.get();
+  if(saved.settings)S.settings={...S.settings,...saved.settings};
+  if(saved.calib)S.calib=saved.calib;if(saved.preset)S.preset=saved.preset;if(saved.custom)S.custom=saved.custom;
+  S.prevSnap=saved.snap||null;
+  let st=null;
+  if(location.protocol.startsWith('http')){
+    try{const c=new AbortController();setTimeout(()=>c.abort(),1500);const r=await fetch('/api/status',{cache:'no-store',signal:c.signal});if(r.ok){const j=await r.json();if(j.app==='ki-zentrale')st=j}}catch(e){}
+  }
+  if(st){
+    S.mode='app';S.status=st;S.hwRaw=st.hw;
+    if(st.state){if(st.state.settings)S.settings={...S.settings,...st.state.settings};S.calib=st.state.calib||[];S.prevSnap=st.state.snap||null}
+    await loadCatalog(false);
+  }else{
+    $('#demobar').hidden=false;
+    if(!saved.preset)S.preset='laptop';
+    try{
+      const parts=[];if(navigator.hardwareConcurrency)parts.push(navigator.hardwareConcurrency+' Threads');if(navigator.deviceMemory)parts.push('mindestens '+navigator.deviceMemory+' GB RAM');
+      if(navigator.gpu){const ad=await navigator.gpu.requestAdapter();const inf=ad&&(ad.info||(ad.requestAdapterInfo&&await ad.requestAdapterInfo()));if(inf&&(inf.description||inf.vendor))parts.push('Grafik: '+(inf.description||inf.vendor))}
+      if(parts.length)$('#browserhw').textContent='Dein Browser meldet: '+parts.join(', ')+'. Genauer misst nur das Programm.';
+    }catch(e){}
+  }
+  if(!CAT){document.body.insertAdjacentHTML('afterbegin','<p style="padding:20px">Der Modellkatalog fehlt.</p>');return}
+  render();route();footer();
+  const snap=snapshot();
+  if(S.mode==='app'){api('/api/state',{snap}).catch(()=>{});loadLocal().then(settingsTab);loadAgent().then(agentTab);loadDisc();poll(false)}
+  else store.set({snap});
+}
+init();
+}
+</script>
+</body>
+</html>
