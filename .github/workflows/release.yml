@@ -1,7 +1,10 @@
 name: Bauen und veröffentlichen
 
-# Ein Tag v* baut alles und legt ein Release an. Ein Push auf den Zweig „build-test“ baut nur.
+# Ein veröffentlichtes Release (oder ein Tag v*) baut alles und hängt die Dateien an.
+# Ein Push auf den Zweig „build-test“ baut nur.
 on:
+  release:
+    types: [published]
   push:
     tags: ['v*']
     branches: ['build-test']
