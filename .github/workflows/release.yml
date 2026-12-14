@@ -128,6 +128,8 @@ jobs:
           ls -la out
           if gh release view "$GITHUB_REF_NAME" >/dev/null 2>&1; then
             gh release upload "$GITHUB_REF_NAME" out/* --clobber
+            body=$(gh release view "$GITHUB_REF_NAME" --json body --jq .body)
+            [ -z "$(echo "$body" | tr -d '[:space:]')" ] && gh release edit "$GITHUB_REF_NAME" --notes-file tools/release-notes.md
           else
             gh release create "$GITHUB_REF_NAME" out/* --title "KI-Zentrale ${GITHUB_REF_NAME#v}" --notes-file tools/release-notes.md --latest
           fi
