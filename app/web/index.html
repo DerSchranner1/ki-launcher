@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>KI-Zentrale</title>
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns=%27http://www.w3.org/2000/svg%27 viewBox=%270 0 32 32%27%3E%3Crect width=%2732%27 height=%2732%27 rx=%277%27 fill=%27%231240e0%27/%3E%3Crect x=%277%27 y=%277%27 width=%2718%27 height=%2718%27 rx=%273%27 fill=%27none%27 stroke=%27white%27 stroke-width=%272.5%27/%3E%3Crect x=%2712%27 y=%2712%27 width=%278%27 height=%278%27 fill=%27white%27/%3E%3C/svg%3E">
-<meta name="claude:search" content="KI-Zentrale zeigt, welche lokalen KI-Modelle auf die eigene Hardware passen, schätzt Tempo, Intelligenz und Zeit für Coding-Aufgaben und vergleicht sie mit bezahlten Cloud-Modellen. Man wählt Hardware oder lässt sie erkennen und bekommt Empfehlungen mit Startbefehl. Aussehen wie ein technisches Datenblatt mit kobaltblauer Titelleiste und Speicherkarte. Auch: lokaler LLM-Planer, Modell-Ratgeber, Hardware-Rechner.">
+<meta name="claude:search" content="KI-Zentrale ist ein Planer und Starter für lokale KI-Modelle: Sie zeigt, welches offene Sprachmodell in den freien Speicher eines PCs, Laptops, Macs oder Android-Handys passt, schätzt Tempo, Intelligenz und Zeit für Coding-Aufgaben und vergleicht das mit Cloud-Modellen wie Claude Opus und GPT. Ein großer Knopf richtet das beste Modell mit einem Klick ein; ein eingebauter Coding-Agent ändert Code mit Diff-Ansicht und Freigabe von Befehlen. Hier als Vorführung mit Beispielprojekt, ähnlich wie LM Studio plus ein Agent wie Claude Code.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Space+Grotesk:wght@500;600&display=swap">
 <style>
@@ -75,8 +75,8 @@ main.wrap{padding-top:24px;padding-bottom:48px}
 </style>
 <main class="wrap">
 <div class="banner" id="demobar" hidden>
-  <span>Du nutzt die Browser-Version. Hardware kommt aus einer Vorlage, die du unter „Hardware und Einstellungen“ anpasst. Laden, Starten, Chat und Agent gehen nur im Programm.</span>
-  <a href="https://github.com/DerSchranner1/ki-launcher">Programm für Windows, Mac und Linux</a>
+  <span>Du nutzt die Browser-Version. Hardware kommt aus einer Vorlage, die du unter „Hardware und Einstellungen“ anpasst. Laden und Starten gehen nur im Programm. Chat und Coding-Agent kannst du hier als Vorführung ausprobieren.</span>
+  <a href="https://github.com/DerSchranner1/ki-launcher/releases/latest">Programm für Windows, Mac, Linux und Android</a>
 </div>
 
 <style>
@@ -774,7 +774,7 @@ function agentTab(){
   const st=S.status?.server;const alias=st?.alias||'lokal';
   const a=S.agent||{};
   const steps=S.mode!=='app'
-    ?[`Lade das Programm von <a href="https://github.com/DerSchranner1/ki-launcher" style="color:var(--coi)">GitHub</a> und starte es.`,'Starte im Cockpit eine Empfehlung.','Komm hierher zurück, wähle deinen Projektordner und klick auf „OpenCode starten“.']
+    ?[`Lade das Programm von <a href="https://github.com/DerSchranner1/ki-launcher/releases/latest" style="color:var(--coi)">GitHub</a> und starte es.`,'Starte im Cockpit eine Empfehlung.','Komm hierher zurück, wähle deinen Projektordner und klick auf „OpenCode starten“.']
     :[a.opencode?`OpenCode ist installiert${a.version?' ('+esc(a.version)+')':''}.`:'OpenCode fehlt. <button id="oc-inst">OpenCode installieren</button> <span class="mute small">Lädt das fertige Programm, Node.js ist nicht nötig.</span>',
       st&&st.phase==='ready'?`Modell läuft: ${esc(st.label||st.repo)}.`:'Starte zuerst im Cockpit ein Modell.',
       `<label class="mute small" style="display:grid;gap:6px">Projektordner<input type="text" id="oc-dir" value="${esc(a.lastDir||'')}" placeholder="${S.status?.os==='windows'?'C:\\Users\\du\\projekte\\mein-projekt':'/home/du/projekte/mein-projekt'}"></label><div class="row" style="margin-top:8px"><button class="pri" id="oc-go" ${a.opencode&&st&&st.phase==='ready'?'':'disabled'}>OpenCode starten</button><span class="small" id="oc-msg"></span></div>`];
@@ -845,7 +845,7 @@ function dialog(html){$('#dlg-body').innerHTML=html+'<div class="acts"><button i
 async function start(mid,tag){
   const m=CAT.local.find(x=>x.id===mid);const q=m.quants.find(x=>x.tag===tag)||m.quants[0];const e=estimate(m,q);
   if(S.mode!=='app'){
-    dialog(`<h3>${esc(m.name)} starten</h3><p>Im Browser kann nichts installiert werden. Mit dem Programm reicht ein Klick. Hier kannst du den Ablauf im Zeitraffer ansehen und danach im Chat erleben, wie schnell das Modell schreiben würde.</p><div class="acts" style="margin:0 0 14px"><button class="pri" data-sim="${esc(m.id)}|${esc(q.tag)}">Vorführen</button></div><p>Ohne Programm geht es so:</p><ol><li>llama.cpp installieren: <code>winget install llama.cpp</code> (Windows) oder <code>brew install llama.cpp</code> (Mac).</li><li>Diesen Befehl ausführen. Er lädt ${gb(q.diskGB)} herunter und startet einen Server:</li></ol><div class="cmd"><code>${esc(cmdFor(e))}</code><button data-copy="${esc(cmdFor(e))}">Kopieren</button></div><p class="small">Danach erreichst du den Chat unter <code>http://127.0.0.1:8080</code>. Für OpenCode siehe „Coding-Agent“.</p><p class="small"><a href="https://github.com/DerSchranner1/ki-launcher" style="color:var(--coi)">KI-Zentrale herunterladen</a></p>`);
+    dialog(`<h3>${esc(m.name)} starten</h3><p>Im Browser kann nichts installiert werden. Mit dem Programm reicht ein Klick. Hier kannst du den Ablauf im Zeitraffer ansehen und danach im Chat erleben, wie schnell das Modell schreiben würde.</p><div class="acts" style="margin:0 0 14px"><button class="pri" data-sim="${esc(m.id)}|${esc(q.tag)}">Vorführen</button></div><p>Ohne Programm geht es so:</p><ol><li>llama.cpp installieren: <code>winget install llama.cpp</code> (Windows) oder <code>brew install llama.cpp</code> (Mac).</li><li>Diesen Befehl ausführen. Er lädt ${gb(q.diskGB)} herunter und startet einen Server:</li></ol><div class="cmd"><code>${esc(cmdFor(e))}</code><button data-copy="${esc(cmdFor(e))}">Kopieren</button></div><p class="small">Danach erreichst du den Chat unter <code>http://127.0.0.1:8080</code>. Für OpenCode siehe „Coding-Agent“.</p><p class="small"><a href="https://github.com/DerSchranner1/ki-launcher/releases/latest" style="color:var(--coi)">KI-Zentrale herunterladen</a></p>`);
     return;
   }
   if(!e.fits&&!confirm2(e))return;
