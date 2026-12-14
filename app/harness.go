@@ -1,14 +1,18 @@
 package main
 
 import (
+	"archive/tar"
+	"compress/gzip"
 	"context"
 	"encoding/json"
 	"errors"
 	"fmt"
+	"io"
 	"net/http"
 	"os"
 	"os/exec"
 	"path/filepath"
+	"regexp"
 	"runtime"
 	"strings"
 	"time"
@@ -16,7 +20,15 @@ import (
 
 // Coding-Agent: OpenCode wird mit dem lokalen Modell verbunden und im Projektordner gestartet.
 
+var appDataDir string
+
 func opencodePath() string {
+	if appDataDir != "" {
+		p := filepath.Join(appDataDir, "bin", exeName("opencode"))
+		if _, err := os.Stat(p); err == nil {
+			return p
+		}
+	}
 	if p, err := exec.LookPath("opencode"); err == nil {
 		return p
 	}
@@ -70,8 +82,14 @@ func (a *App) apiAgentInstall(w http.ResponseWriter, r *http.Request) {
 		writeJSON(w, 405, map[string]any{"error": "POST erwartet"})
 		return
 	}
+	// Zuerst das fertige Programm direkt laden (kein Node.js nötig), sonst über npm.
+	berr := installOpenCodeBinary(a.dataDir)
+	if berr == nil {
+		writeJSON(w, 200, map[string]any{"ok": true, "how": "direkt"})
+		return
+	}
 	if _, err := exec.LookPath("npm"); err != nil {
-		writeJSON(w, 400, map[string]any{"error": "npm fehlt. Installiere Node.js von nodejs.org oder OpenCode direkt von opencode.ai."})
+		writeJSON(w, 500, map[string]any{"error": "OpenCode ließ sich nicht laden: " + berr.Error()})
 		return
 	}
 	out, err := runQuick(6*time.Minute, "npm", "install", "-g", "opencode-ai@latest")
@@ -80,10 +98,78 @@ func (a *App) apiAgentInstall(w http.ResponseWriter, r *http.Request) {
 		if len(lines) > 6 {
 			lines = lines[len(lines)-6:]
 		}
-		writeJSON(w, 500, map[string]any{"error": "Installation fehlgeschlagen: " + strings.Join(lines, " ")})
+		writeJSON(w, 500, map[string]any{"error": "Installation fehlgeschlagen: " + berr.Error() + " / npm: " + strings.Join(lines, " ")})
 		return
 	}
-	writeJSON(w, 200, map[string]any{"ok": true})
+	writeJSON(w, 200, map[string]any{"ok": true, "how": "npm"})
+}
+
+// installOpenCodeBinary macht dasselbe wie das offizielle Installationsskript von OpenCode:
+// Version erfragen, das Paket für dieses System aus der npm-Registry laden, das Programm auspacken.
+func installOpenCodeBinary(dataDir string) error {
+	cl := &http.Client{Timeout: 15 * time.Second}
+	req, _ := http.NewRequest("GET", "https://opencode.ai/update/api/latest/cli/npm", nil)
+	req.Header.Set("User-Agent", "KI-Zentrale/"+version)
+	resp, err := cl.Do(req)
+	if err != nil {
+		return fmt.Errorf("opencode.ai nicht erreichbar")
+	}
+	var meta struct {
+		Version string `json:"version"`
+		Package string `json:"package"`
+	}
+	err = json.NewDecoder(resp.Body).Decode(&meta)
+	resp.Body.Close()
+	if err != nil || meta.Version == "" || meta.Package == "" || !regexp.MustCompile(`^@[a-z0-9-]+/cli$`).MatchString(meta.Package) || !regexp.MustCompile(`^[0-9A-Za-z.+-]+$`).MatchString(meta.Version) {
+		return fmt.Errorf("unerwartete Versionsangabe von opencode.ai")
+	}
+	osName := map[string]string{"windows": "windows", "darwin": "darwin", "linux": "linux"}[runtime.GOOS]
+	arch := map[string]string{"amd64": "x64", "arm64": "arm64"}[runtime.GOARCH]
+	if osName == "" || arch == "" {
+		return fmt.Errorf("für dieses System gibt es kein fertiges OpenCode")
+	}
+	target := osName + "-" + arch
+	scope := strings.TrimSuffix(meta.Package, "/cli")
+	u := fmt.Sprintf("https://registry.npmjs.org/%s/cli-%s/-/cli-%s-%s.tgz", scope, target, target, meta.Version)
+	cl.Timeout = 10 * time.Minute
+	resp, err = cl.Get(u)
+	if err != nil {
+		return fmt.Errorf("Download fehlgeschlagen")
+	}
+	defer resp.Body.Close()
+	if resp.StatusCode != 200 {
+		return fmt.Errorf("Paket %s nicht gefunden (%d)", target, resp.StatusCode)
+	}
+	gz, err := gzip.NewReader(resp.Body)
+	if err != nil {
+		return err
+	}
+	tr := tar.NewReader(gz)
+	want := "package/bin/" + exeName("opencode")
+	for {
+		h, err := tr.Next()
+		if err != nil {
+			return fmt.Errorf("Programm nicht im Paket gefunden")
+		}
+		if h.Name != want {
+			continue
+		}
+		dir := filepath.Join(dataDir, "bin")
+		os.MkdirAll(dir, 0o755)
+		tmp := filepath.Join(dir, exeName("opencode")+".neu")
+		f, err := os.OpenFile(tmp, os.O_CREATE|os.O_WRONLY|os.O_TRUNC, 0o755)
+		if err != nil {
+			return err
+		}
+		if _, err := io.Copy(f, tr); err != nil {
+			f.Close()
+			return err
+		}
+		f.Close()
+		dst := filepath.Join(dir, exeName("opencode"))
+		os.Remove(dst)
+		return os.Rename(tmp, dst)
+	}
 }
 
 func (a *App) apiAgentLaunch(w http.ResponseWriter, r *http.Request) {
@@ -150,7 +236,7 @@ func shQuote(s string) string { return "'" + strings.ReplaceAll(s, "'", `'\''`) 
 func openTerminal(folder, oc, cfg string) error {
 	switch runtime.GOOS {
 	case "windows":
-		return openTerminalWindows(folder, cfg)
+		return openTerminalWindows(folder, oc, cfg)
 	case "darwin":
 		sh := "cd " + shQuote(folder) + " && OPENCODE_CONFIG=" + shQuote(cfg) + " " + shQuote(oc)
 		as := strings.ReplaceAll(strings.ReplaceAll(sh, `\`, `\\`), `"`, `\"`)

@@ -4,6 +4,7 @@ package main
 
 import (
 	"bytes"
+	"context"
 	"embed"
 	"encoding/json"
 	"flag"
@@ -28,7 +29,7 @@ import (
 //go:embed web/index.html web/models.json
 var webFS embed.FS
 
-const version = "0.2.0"
+const version = "1.0.0"
 
 type App struct {
 	port    int
@@ -39,16 +40,19 @@ type App struct {
 	srv     *Server
 	hw      *HWCache
 	disc    *Discover
+	ws      *Workspace
 
-	lanMu  sync.Mutex
-	lanSrv *http.Server
-	lanURL string
+	lanMu   sync.Mutex
+	lanSrv  *http.Server
+	lanURL  string
+	lanStop context.CancelFunc
 }
 
 func main() {
 	port := flag.Int("port", 7777, "Port der Oberfläche")
 	noBrowser := flag.Bool("no-browser", false, "Browser nicht automatisch öffnen")
 	dataFlag := flag.String("data", "", "Datenordner")
+	llamaFlag := flag.String("llama", "", "Fester Pfad zu llama-server (z. B. in der Android-App)")
 	flag.Parse()
 
 	dataDir := dataDirPath(*dataFlag)
@@ -56,6 +60,7 @@ func main() {
 		os.MkdirAll(d, 0o755)
 	}
 	initJob()
+	platformInit(dataDir)
 
 	ln, err := net.Listen("tcp", fmt.Sprintf("127.0.0.1:%d", *port))
 	if err != nil {
@@ -74,13 +79,18 @@ func main() {
 		}
 	}
 	a := &App{dataDir: dataDir}
+	appDataDir = dataDir
 	a.port = ln.Addr().(*net.TCPAddr).Port
 	a.state = NewStore(filepath.Join(dataDir, "state.json"))
 	a.cat = NewCatalog(dataDir)
 	a.rt = NewRuntime(filepath.Join(dataDir, "runtime"))
+	if *llamaFlag != "" {
+		a.rt.SetFixed(*llamaFlag)
+	}
 	a.hw = NewHWCache(a)
 	a.srv = NewServer(a)
 	a.disc = &Discover{}
+	a.ws = NewWorkspace()
 
 	u := fmt.Sprintf("http://127.0.0.1:%d/", a.port)
 	fmt.Println("KI-Zentrale", version)
@@ -187,15 +197,23 @@ func (a *App) handler(remote bool) http.Handler {
 		}
 		writeJSON(w, 200, map[string]any{"models": list})
 	})
+	m.HandleFunc("/api/ws/open", a.apiWsOpen)
+	m.HandleFunc("/api/ws/tool", a.apiWsTool)
+	m.HandleFunc("/api/ws/undo", a.apiWsUndo)
+	m.HandleFunc("/api/pickfolder", a.apiPickFolder)
+	m.HandleFunc("/api/pair", a.apiPair)
+	m.HandleFunc("/api/pair/reset", a.apiPairReset)
+	m.HandleFunc("/api/peers", a.apiPeers)
 	m.HandleFunc("/v1/", a.proxy)
 	return a.guard(remote, m)
 }
 
-var lanAllowed = map[string]bool{
-	"GET /": true, "GET /api/status": true, "GET /api/hw": true, "GET /api/catalog": true,
-	"GET /api/local": true, "GET /api/agent": true, "GET /api/discover": true,
-	"POST /v1/chat/completions": true, "GET /v1/models": true,
-}
+// Im Heimnetz ohne Kopplung erreichbar: nur die Seite selbst und die Kopplung.
+var lanOpen = map[string]bool{"GET /": true, "POST /api/pair": true}
+
+// Auch gekoppelte Geräte dürfen am PC keine Fenster öffnen oder die Freigabe ändern.
+var lanBlocked = map[string]bool{"POST /api/settings": true, "POST /api/pickfolder": true, "POST /api/agent/launch": true,
+	"POST /api/agent/install": true, "POST /api/pair/reset": true}
 
 func (a *App) guard(remote bool, next http.Handler) http.Handler {
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
@@ -207,9 +225,17 @@ func (a *App) guard(remote bool, next http.Handler) http.Handler {
 			http.Error(w, "nur lokal erreichbar", 403)
 			return
 		}
-		if remote && !lanAllowed[r.Method+" "+r.URL.Path] {
-			writeJSON(w, 403, map[string]any{"error": "Im Heimnetz sind nur Anzeige und Chat erlaubt."})
-			return
+		if remote {
+			key := r.Method + " " + r.URL.Path
+			if !lanOpen[key] && !a.tokenOK(r) {
+				writeJSON(w, 401, map[string]any{"pair": true, "error": "Dieses Gerät ist noch nicht mit dem PC gekoppelt."})
+				return
+			}
+			if lanBlocked[key] {
+				writeJSON(w, 403, map[string]any{"error": "Das geht nur direkt am PC."})
+				return
+			}
+			r = r.WithContext(context.WithValue(r.Context(), remoteKey{}, true))
 		}
 		if o := r.Header.Get("Origin"); o != "" {
 			ou, err := url.Parse(o)
@@ -245,10 +271,14 @@ func (a *App) apiStatus(w http.ResponseWriter, r *http.Request) {
 	a.lanMu.Lock()
 	lan := map[string]any{"on": a.lanSrv != nil, "url": a.lanURL}
 	a.lanMu.Unlock()
+	if !isRemote(r) && lan["on"] == true {
+		lan["code"] = a.pairCode()
+		lan["paired"] = len(st.Tokens)
+	}
 	writeJSON(w, 200, map[string]any{
-		"app": "ki-zentrale", "version": version, "os": runtime.GOOS, "arch": runtime.GOARCH,
+		"app": "ki-zentrale", "version": version, "os": platformName(), "arch": runtime.GOARCH, "remote": isRemote(r),
 		"hw":      a.hw.Get(false),
-		"state":   map[string]any{"settings": st.Settings, "calib": st.Calib, "snap": st.Snap},
+		"state":   map[string]any{"settings": st.Settings, "calib": st.Calib, "snap": st.Snap, "recent": st.Recent},
 		"runtime": a.rt.Status(),
 		"server":  a.srv.Status(),
 		"lan":     lan,
@@ -314,6 +344,10 @@ func (a *App) setLAN(on bool) error {
 			a.lanSrv = nil
 			a.lanURL = ""
 		}
+		if a.lanStop != nil {
+			a.lanStop()
+			a.lanStop = nil
+		}
 		return nil
 	}
 	if a.lanSrv != nil {
@@ -328,6 +362,10 @@ func (a *App) setLAN(on bool) error {
 	a.lanSrv = srv
 	a.lanURL = fmt.Sprintf("http://%s:%d/", lanIP(), p)
 	go srv.Serve(ln)
+	ctx, cancel := context.WithCancel(context.Background())
+	a.lanStop = cancel
+	go a.startResponder(ctx)
+	go a.pairCode()
 	return nil
 }
 
@@ -430,3 +468,5 @@ func atof(s string) float64 {
 	f, _ := strconv.ParseFloat(strings.TrimSpace(s), 64)
 	return f
 }
+
+func goos() string { return runtime.GOOS }

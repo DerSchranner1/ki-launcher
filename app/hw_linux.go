@@ -101,5 +101,6 @@ func detectHW() HW {
 		}
 	}
 	hw.GPUs = cleanGPUs(gpus)
+	platformHW(&hw)
 	return hw
 }

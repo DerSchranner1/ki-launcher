@@ -22,6 +22,7 @@ type RAM struct {
 	Type    string  `json:"type,omitempty"`
 	MTS     int     `json:"mts,omitempty"`
 	Modules int     `json:"modules,omitempty"`
+	BwGBs   float64 `json:"bwGBs,omitempty"`
 }
 type GPU struct {
 	Name       string   `json:"name"`

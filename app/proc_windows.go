@@ -3,6 +3,7 @@
 package main
 
 import (
+	"fmt"
 	"os"
 	"os/exec"
 	"syscall"
@@ -62,14 +63,14 @@ func hideProc(c *exec.Cmd) {
 
 // openTerminalWindows öffnet ein neues Konsolenfenster im Projektordner und startet OpenCode.
 // Das Fenster löst sich vom Job, damit es beim Schließen der KI-Zentrale nicht hart beendet wird.
-func openTerminalWindows(folder, cfg string) error {
+func openTerminalWindows(folder, oc, cfg string) error {
 	cmd := os.Getenv("ComSpec")
 	if cmd == "" {
 		cmd = `C:\Windows\System32\cmd.exe`
 	}
 	c := exec.Command(cmd)
 	c.SysProcAttr = &syscall.SysProcAttr{
-		CmdLine:       `/c start "KI-Zentrale Agent" /D "` + folder + `" cmd /k opencode`,
+		CmdLine:       `cmd.exe /c start "KI-Zentrale Agent" /D "` + folder + `" cmd /k "` + oc + `"`,
 		HideWindow:    true,
 		CreationFlags: 0x01000000 | 0x08000000, // CREATE_BREAKAWAY_FROM_JOB | CREATE_NO_WINDOW
 	}
@@ -77,9 +78,37 @@ func openTerminalWindows(folder, cfg string) error {
 	if err := c.Start(); err != nil {
 		// Manche Umgebungen erlauben kein Lösen vom Job
 		c = exec.Command(cmd)
-		c.SysProcAttr = &syscall.SysProcAttr{CmdLine: `/c start "KI-Zentrale Agent" /D "` + folder + `" cmd /k opencode`, HideWindow: true, CreationFlags: 0x08000000}
+		c.SysProcAttr = &syscall.SysProcAttr{CmdLine: `cmd.exe /c start "KI-Zentrale Agent" /D "` + folder + `" cmd /k "` + oc + `"`, HideWindow: true, CreationFlags: 0x08000000}
 		c.Env = append(os.Environ(), "OPENCODE_CONFIG="+cfg)
 		return c.Start()
 	}
 	return nil
+}
+
+// winShell führt einen Befehl über cmd.exe aus, mit genau der Zeichenkette, die das Modell geschrieben hat.
+func winShell(command string) *exec.Cmd {
+	cmd := os.Getenv("ComSpec")
+	if cmd == "" {
+		cmd = `C:\Windows\System32\cmd.exe`
+	}
+	c := exec.Command(cmd)
+	c.SysProcAttr = &syscall.SysProcAttr{
+		CmdLine:       `cmd.exe /d /s /c "chcp 65001 >nul 2>&1 & ` + command + `"`,
+		HideWindow:    true,
+		CreationFlags: 0x08000000 | 0x00000200, // CREATE_NO_WINDOW | CREATE_NEW_PROCESS_GROUP
+	}
+	return c
+}
+
+func prepTree(c *exec.Cmd) {}
+
+func killTree(c *exec.Cmd) {
+	if c.Process == nil {
+		return
+	}
+	k := exec.Command("taskkill", "/T", "/F", "/PID", fmt.Sprint(c.Process.Pid))
+	hideProc(k)
+	if k.Run() != nil {
+		c.Process.Kill()
+	}
 }

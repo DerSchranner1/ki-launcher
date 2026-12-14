@@ -1,0 +1,237 @@
+package main
+
+import (
+	"context"
+	"crypto/rand"
+	"crypto/subtle"
+	"encoding/hex"
+	"encoding/json"
+	"fmt"
+	"math/big"
+	"net"
+	"net/http"
+	"os"
+	"strings"
+	"sync"
+	"time"
+)
+
+// Kopplung fürs Heimnetz: Ein Gerät (Handy, anderer Rechner) gibt einmal den sechsstelligen Code ein,
+// der am PC angezeigt wird, und bekommt dafür ein Cookie. Ohne Kopplung ist im Heimnetz nur die Startseite erreichbar.
+
+type remoteKey struct{}
+
+func isRemote(r *http.Request) bool { v, _ := r.Context().Value(remoteKey{}).(bool); return v }
+
+func newCode() string {
+	n, _ := rand.Int(rand.Reader, big.NewInt(1000000))
+	return fmt.Sprintf("%06d", n.Int64())
+}
+
+func newToken() string {
+	b := make([]byte, 24)
+	rand.Read(b)
+	return hex.EncodeToString(b)
+}
+
+func (a *App) pairCode() string {
+	code := a.state.Get().PairCode
+	if code == "" {
+		code = newCode()
+		a.state.Update(func(s *State) { s.PairCode = code })
+	}
+	return code
+}
+
+func (a *App) tokenOK(r *http.Request) bool {
+	t := ""
+	if c, err := r.Cookie("kiz_t"); err == nil {
+		t = c.Value
+	}
+	if h := r.Header.Get("Authorization"); strings.HasPrefix(h, "Bearer ") {
+		t = strings.TrimPrefix(h, "Bearer ")
+	}
+	if len(t) < 32 {
+		return false
+	}
+	for _, k := range a.state.Get().Tokens {
+		if subtle.ConstantTimeCompare([]byte(k), []byte(t)) == 1 {
+			return true
+		}
+	}
+	return false
+}
+
+type pairLimiter struct {
+	mu    sync.Mutex
+	fails []time.Time
+	until time.Time
+}
+
+var plim pairLimiter
+
+func (a *App) apiPair(w http.ResponseWriter, r *http.Request) {
+	var req struct {
+		Code string `json:"code"`
+		Name string `json:"name"`
+	}
+	if !readJSON(w, r, &req) {
+		return
+	}
+	plim.mu.Lock()
+	if time.Now().Before(plim.until) {
+		plim.mu.Unlock()
+		writeJSON(w, 429, map[string]any{"error": "Zu viele falsche Versuche. Warte ein paar Minuten."})
+		return
+	}
+	plim.mu.Unlock()
+	code := strings.TrimSpace(strings.ReplaceAll(req.Code, " ", ""))
+	if subtle.ConstantTimeCompare([]byte(code), []byte(a.pairCode())) != 1 {
+		plim.mu.Lock()
+		now := time.Now()
+		keep := plim.fails[:0]
+		for _, t := range plim.fails {
+			if now.Sub(t) < 5*time.Minute {
+				keep = append(keep, t)
+			}
+		}
+		plim.fails = append(keep, now)
+		if len(plim.fails) >= 5 {
+			plim.until = now.Add(5 * time.Minute)
+			plim.fails = nil
+		}
+		plim.mu.Unlock()
+		writeJSON(w, 403, map[string]any{"error": "Falscher Code. Er steht am PC unter „Hardware und Einstellungen“."})
+		return
+	}
+	tok := newToken()
+	a.state.Update(func(s *State) {
+		s.Tokens = append(s.Tokens, tok)
+		if len(s.Tokens) > 12 {
+			s.Tokens = s.Tokens[len(s.Tokens)-12:]
+		}
+	})
+	http.SetCookie(w, &http.Cookie{Name: "kiz_t", Value: tok, Path: "/", MaxAge: 400 * 24 * 3600, HttpOnly: true, SameSite: http.SameSiteStrictMode})
+	writeJSON(w, 200, map[string]any{"ok": true})
+}
+
+func (a *App) apiPairReset(w http.ResponseWriter, r *http.Request) {
+	if r.Method != "POST" {
+		writeJSON(w, 405, map[string]any{"error": "POST erwartet"})
+		return
+	}
+	code := newCode()
+	a.state.Update(func(s *State) { s.PairCode = code; s.Tokens = nil })
+	writeJSON(w, 200, map[string]any{"ok": true, "code": code})
+}
+
+// ---------- PCs im Heimnetz finden (UDP) ----------
+
+const discPort = 7779
+
+type Peer struct {
+	App     string `json:"app"`
+	Name    string `json:"name"`
+	URL     string `json:"url"`
+	Model   string `json:"model,omitempty"`
+	Phase   string `json:"phase,omitempty"`
+	OS      string `json:"os,omitempty"`
+	Version string `json:"version,omitempty"`
+}
+
+func (a *App) startResponder(ctx context.Context) {
+	pc, err := net.ListenPacket("udp4", fmt.Sprintf(":%d", discPort))
+	if err != nil {
+		return
+	}
+	go func() { <-ctx.Done(); pc.Close() }()
+	buf := make([]byte, 64)
+	for {
+		n, addr, err := pc.ReadFrom(buf)
+		if err != nil {
+			return
+		}
+		if string(buf[:n]) != "KIZ?" {
+			continue
+		}
+		a.lanMu.Lock()
+		u := a.lanURL
+		a.lanMu.Unlock()
+		if u == "" {
+			continue
+		}
+		host, _ := os.Hostname()
+		st := a.srv.Status()
+		p := Peer{App: "ki-zentrale", Name: host, URL: u, OS: platformName(), Version: version, Phase: fmt.Sprint(st["phase"])}
+		if st["phase"] == "ready" {
+			p.Model = fmt.Sprint(st["label"])
+		}
+		b, _ := json.Marshal(p)
+		pc.WriteTo(b, addr)
+	}
+}
+
+func broadcastAddrs() []string {
+	out := []string{"255.255.255.255"}
+	ifs, _ := net.Interfaces()
+	for _, it := range ifs {
+		if it.Flags&net.FlagUp == 0 || it.Flags&net.FlagLoopback != 0 {
+			continue
+		}
+		addrs, _ := it.Addrs()
+		for _, ad := range addrs {
+			n, ok := ad.(*net.IPNet)
+			if !ok || n.IP.To4() == nil {
+				continue
+			}
+			ip := n.IP.To4()
+			b := make(net.IP, 4)
+			for i := range 4 {
+				b[i] = ip[i] | ^n.Mask[i]
+			}
+			out = append(out, b.String())
+		}
+	}
+	return out
+}
+
+func (a *App) apiPeers(w http.ResponseWriter, r *http.Request) {
+	pc, err := net.ListenPacket("udp4", ":0")
+	if err != nil {
+		writeJSON(w, 200, map[string]any{"peers": []Peer{}})
+		return
+	}
+	defer pc.Close()
+	for _, b := range broadcastAddrs() {
+		if ua, err := net.ResolveUDPAddr("udp4", fmt.Sprintf("%s:%d", b, discPort)); err == nil {
+			pc.WriteTo([]byte("KIZ?"), ua)
+		}
+	}
+	a.lanMu.Lock()
+	self := a.lanURL
+	a.lanMu.Unlock()
+	peers := []Peer{}
+	seen := map[string]bool{}
+	pc.SetReadDeadline(time.Now().Add(1200 * time.Millisecond))
+	buf := make([]byte, 2048)
+	for {
+		n, _, err := pc.ReadFrom(buf)
+		if err != nil {
+			break
+		}
+		var p Peer
+		if json.Unmarshal(buf[:n], &p) != nil || p.App != "ki-zentrale" || !strings.HasPrefix(p.URL, "http://") || seen[p.URL] || p.URL == self {
+			continue
+		}
+		seen[p.URL] = true
+		peers = append(peers, p)
+	}
+	writeJSON(w, 200, map[string]any{"peers": peers})
+}
+
+func platformName() string {
+	if certFile != "" || os.Getenv("KIZ_SOC") != "" {
+		return "android"
+	}
+	return goos()
+}

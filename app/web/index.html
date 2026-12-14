@@ -119,7 +119,26 @@ main.wrap{padding-top:24px;padding-bottom:48px}
 .prog i{display:block;height:100%;background:var(--co);width:0}
 .log{font:12px/1.45 ui-monospace,Consolas,monospace;background:var(--bg);border-radius:6px;padding:8px 10px;max-height:150px;overflow:auto;white-space:pre-wrap;margin:0}
 </style>
+<style>
+.one{display:grid;gap:22px;border:2px solid var(--co);border-radius:12px;padding:22px;margin-bottom:20px;background:var(--bg)}
+@media(min-width:960px){.one{grid-template-columns:minmax(0,11fr) minmax(0,9fr);align-items:start}}
+.one h2{font-size:clamp(25px,3.2vw,34px);line-height:1.08}
+.one .lead{margin:10px 0 0;font-size:16px;max-width:60ch}
+.one .acts{margin-top:18px;align-items:center}
+.one button.go,.one a.go{min-height:56px;font-size:18px;padding:0 26px}
+.one .sub{font-size:14px;color:var(--mute)}
+.one .note{margin-top:14px}
+.vs{display:grid;gap:16px;background:var(--zone);border-radius:10px;padding:16px}
+.vs h3{font-size:15px}
+.vs-g{display:grid;gap:6px}
+.vs-row{display:grid;grid-template-columns:minmax(0,10.5em) minmax(0,1fr) 5.2em;gap:10px;align-items:center;font-size:14px}
+.vs-row i{display:block;height:12px;border-radius:3px;background:var(--cl);min-width:2px}
+.vs-row.me{font-weight:600}.vs-row.me i{background:var(--co)}
+.vs-row span:last-child{text-align:right;font-variant-numeric:tabular-nums}
+@media(max-width:480px){.vs-row{grid-template-columns:minmax(0,8em) minmax(0,1fr) 4.6em;font-size:13px}}
+</style>
 <section class="view" id="v-cockpit">
+  <div class="one" id="one" aria-live="polite"></div>
   <div class="grid hero">
     <div class="pan">
       <h2>Was jetzt in deinen Speicher passt</h2>
@@ -151,6 +170,12 @@ main.wrap{padding-top:24px;padding-bottom:48px}
     <div class="pan">
       <h2>Seit dem letzten Start</h2>
       <ul class="changes" id="changes"></ul>
+    </div>
+    <div class="pan" id="peers" hidden>
+      <h2>PCs im WLAN</h2>
+      <p class="mute small">Läuft auf einem PC die KI-Zentrale mit Freigabe im Heimnetz, nutzt du von hier aus seine Rechenleistung.</p>
+      <div id="peers-list"></div>
+      <button id="peers-find" style="margin-top:10px">Neu suchen</button>
     </div>
   </div>
 </section>
@@ -265,16 +290,60 @@ tr.mrow:hover td{background:var(--zone)}
 .snip{display:grid;gap:14px;grid-template-columns:repeat(auto-fit,minmax(min(100%,380px),1fr));margin-top:14px}
 .snip pre{background:var(--bg);border-radius:6px;padding:10px;margin:8px 0 0;font-size:13px;max-height:260px}
 </style>
+<style>
+.ag-proj{display:grid;gap:10px;margin-top:14px}
+.ag-proj .row input{flex:1 1 280px}
+.chips{display:flex;flex-wrap:wrap;gap:6px}
+.chips button{min-height:34px;font-size:13px;border-radius:999px;padding:0 12px}
+.ag-grid{display:grid;gap:20px;margin-top:16px}
+@media(min-width:1000px){.ag-grid{grid-template-columns:minmax(0,1fr) 300px}}
+.ag-log{display:grid;gap:10px;align-content:start;min-height:160px;margin-bottom:12px}
+.ag-u{justify-self:end;background:var(--co);color:#fff;border-radius:10px;padding:10px 14px;max-width:85%;white-space:pre-wrap}
+.ag-a{line-height:1.55;white-space:pre-wrap}
+.ag-a pre{background:var(--zone);border-radius:6px;padding:10px;white-space:pre;margin:8px 0;overflow-x:auto}
+.ag-a details{font-size:13px;color:var(--mute)}
+.tc{border:1px solid var(--line);border-radius:8px;padding:8px 12px;font-size:14px;background:var(--bg)}
+.tc>summary{cursor:pointer;display:flex;gap:10px;align-items:baseline;list-style:none}
+.tc>summary::-webkit-details-marker{display:none}
+.tc .tl{flex:1;overflow-wrap:anywhere}
+.tc .ts{font-size:12px;white-space:nowrap}
+.tc pre{font:12px/1.45 ui-monospace,Consolas,monospace;background:var(--zone);border-radius:6px;padding:8px 10px;max-height:320px;overflow:auto;margin:8px 0 2px;white-space:pre}
+.tc.wait{border-color:var(--warn);border-width:2px}
+.tc .ask{display:flex;flex-wrap:wrap;gap:8px;margin-top:8px;align-items:center}
+.df .a{background:light-dark(#e3f7ea,#0f3320);display:block}.df .d{background:light-dark(#fde5e8,#3d1219);display:block}.df .c{display:block;color:var(--mute)}
+.ag-side h3{margin-bottom:8px}
+.ag-side ul{list-style:none;margin:0;padding:0;display:grid;gap:6px}
+.ag-side li{display:flex;gap:8px;align-items:center;justify-content:space-between;font-size:14px}
+.ag-side li button{min-height:32px;font-size:13px;padding:0 10px}
+.ag-more{margin-top:28px;border-top:1px solid var(--line);padding-top:14px}
+.ag-more>summary{cursor:pointer;font-family:var(--hd);font-size:17px;font-weight:600}
+.scen{display:flex;flex-wrap:wrap;gap:8px;margin:8px 0 0}
+</style>
 <section class="view" id="v-agent">
-  <h2>Coding-Agent mit dem lokalen Modell</h2>
-  <p class="mute">Der Agent liest dein Projekt, schreibt Code und führt Befehle aus, genau wie Claude Code, nur mit dem Modell auf deinem Rechner.</p>
-  <div class="pan" style="margin-top:14px">
-    <h3>OpenCode starten</h3>
-    <ol class="steps" id="agent-steps"></ol>
+  <h2>Coding-Agent</h2>
+  <p class="mute" id="ag-sub">Der Agent liest dein Projekt, ändert Dateien und führt Tests aus, mit dem Modell auf deinem Rechner. Er arbeitet nur im gewählten Ordner, Befehle laufen erst nach deiner Freigabe.</p>
+  <div class="pan ag-proj" id="ag-proj"></div>
+  <div class="ag-grid">
+    <div>
+      <div class="ag-log" id="ag-log" aria-live="polite"></div>
+      <form class="compose" id="ag-form">
+        <textarea id="ag-in" aria-label="Aufgabe für den Agent" placeholder="Was soll der Agent tun? Zum Beispiel: Die Tests schlagen fehl. Finde den Fehler und behebe ihn."></textarea>
+        <button class="pri" id="ag-go">Los</button>
+      </form>
+      <label class="check small" style="margin-top:10px"><input type="checkbox" id="ag-autorun"> Befehle ohne Nachfrage ausführen</label>
+    </div>
+    <aside class="pan ag-side" id="ag-side"></aside>
   </div>
-  <h3 style="margin-top:28px">Andere Werkzeuge verbinden</h3>
-  <p class="mute small">Jedes Werkzeug, das eine OpenAI-kompatible Adresse annimmt, funktioniert. Der Modellname ist egal, es läuft immer das gestartete Modell.</p>
-  <div class="snip" id="snips"></div>
+  <details class="ag-more">
+    <summary>Lieber im Terminal oder im Editor? OpenCode, Aider, Continue</summary>
+    <div class="pan" style="margin-top:14px">
+      <h3>OpenCode starten</h3>
+      <ol class="steps" id="agent-steps"></ol>
+    </div>
+    <h3 style="margin-top:22px">Andere Werkzeuge verbinden</h3>
+    <p class="mute small">Jedes Werkzeug, das eine OpenAI-kompatible Adresse annimmt, funktioniert. Der Modellname ist egal, es läuft immer das gestartete Modell.</p>
+    <div class="snip" id="snips"></div>
+  </details>
 </section>
 
 <style>
@@ -309,6 +378,7 @@ input[type=range]{width:100%;accent-color:var(--co);min-height:44px}
         </label>
       </div>
       <label class="check" style="margin-top:16px"><input type="checkbox" id="tight"> Modelle einrechnen, die nur passen, wenn ich andere Programme schließe</label>
+      <label class="check" style="margin-top:10px" id="auto-l"><input type="checkbox" id="autostart"> Beim Start automatisch das beste schon geladene Modell starten</label>
       <h3 style="margin-top:22px">Kalibrierung</h3>
       <p class="mute small" id="cal-sum"></p>
       <div id="cal-list"></div>
@@ -326,10 +396,10 @@ input[type=range]{width:100%;accent-color:var(--co);min-height:44px}
       <p class="mute small">Neue Modelle kommen über den Katalog im GitHub-Repo dazu. Das Programm lädt ihn bei jedem Start neu, ohne Update.</p>
       <div class="row"><button id="cat-reload" hidden>Katalog neu laden</button></div>
       <div id="lan" hidden>
-        <h3 style="margin-top:22px">Im Heimnetz freigeben</h3>
-        <p class="mute small">Dann öffnest du die KI-Zentrale auch am Handy und chattest mit dem Modell auf diesem PC. Handy und PC müssen im selben WLAN sein. Von außen sind nur Chat und Anzeige erlaubt, nichts lässt sich starten oder löschen. Windows fragt beim ersten Einschalten nach der Firewall: „Private Netzwerke“ erlauben.</p>
-        <label class="row"><input type="checkbox" id="lan-on"> Freigabe an</label>
-        <p id="lan-url" class="small"></p>
+        <h3 style="margin-top:22px">Handy und andere Geräte</h3>
+        <p class="mute small">Mit der Freigabe nutzt du die Rechenleistung dieses PCs vom Handy aus: Chat, Coding-Agent und Modellwahl. Die Android-App findet den PC im WLAN von selbst. Jedes Gerät gibt einmal den Code unten ein, ohne Code geht nichts. Windows fragt beim ersten Einschalten nach der Firewall: „Private Netzwerke“ erlauben.</p>
+        <label class="check"><input type="checkbox" id="lan-on"> Im Heimnetz freigeben</label>
+        <div id="lan-url" class="small" style="margin-top:8px"></div>
       </div>
       <div id="localm" hidden>
         <h3 style="margin-top:22px">Geladene Modelle</h3>
@@ -413,6 +483,7 @@ function hwNorm(raw){
   if(/threadripper|xeon|epyc/i.test(cpu.name||''))ch=clamp(ram.modules||4,2,8);
   let bw=ram.mts?ram.mts*8*ch/1000:(/DDR5/.test(type)?76.8:51.2);
   if(/LPDDR5/.test(type)&&ram.mts&&ram.modules>=8)bw=Math.max(bw,ram.mts*32/1000);
+  if(ram.bwGBs)bw=ram.bwGBs;
   let gpu=null;
   const disc=gpus.filter(g=>!g.integrated&&(g.vramGB||0)>=2).sort((a,b)=>(b.vramGB||0)-(a.vramGB||0))[0];
   const pick=disc||gpus.find(g=>gpuSpec(g.name))||gpus[0];
@@ -704,7 +775,7 @@ function agentTab(){
   const a=S.agent||{};
   const steps=S.mode!=='app'
     ?[`Lade das Programm von <a href="https://github.com/DerSchranner1/ki-launcher" style="color:var(--coi)">GitHub</a> und starte es.`,'Starte im Cockpit eine Empfehlung.','Komm hierher zurück, wähle deinen Projektordner und klick auf „OpenCode starten“.']
-    :[a.opencode?`OpenCode ist installiert${a.version?' ('+esc(a.version)+')':''}.`:(a.npm?'OpenCode fehlt. <button id="oc-inst">OpenCode installieren</button> <span class="mute small">(über npm)</span>':'OpenCode fehlt. Installiere es von <a href="https://opencode.ai" style="color:var(--coi)">opencode.ai</a> und klick dann auf „Neu prüfen“. <button id="oc-check">Neu prüfen</button>'),
+    :[a.opencode?`OpenCode ist installiert${a.version?' ('+esc(a.version)+')':''}.`:'OpenCode fehlt. <button id="oc-inst">OpenCode installieren</button> <span class="mute small">Lädt das fertige Programm, Node.js ist nicht nötig.</span>',
       st&&st.phase==='ready'?`Modell läuft: ${esc(st.label||st.repo)}.`:'Starte zuerst im Cockpit ein Modell.',
       `<label class="mute small" style="display:grid;gap:6px">Projektordner<input type="text" id="oc-dir" value="${esc(a.lastDir||'')}" placeholder="${S.status?.os==='windows'?'C:\\Users\\du\\projekte\\mein-projekt':'/home/du/projekte/mein-projekt'}"></label><div class="row" style="margin-top:8px"><button class="pri" id="oc-go" ${a.opencode&&st&&st.phase==='ready'?'':'disabled'}>OpenCode starten</button><span class="small" id="oc-msg"></span></div>`];
   $('#agent-steps').innerHTML=steps.map(s=>`<li>${s}</li>`).join('');
@@ -717,6 +788,7 @@ function agentTab(){
   $('#snips').innerHTML=sn.map(([t,c])=>`<div class="pan"><div class="row" style="justify-content:space-between"><h3>${esc(t)}</h3><button data-copy="${esc(c)}" style="min-height:36px">Kopieren</button></div><pre><code>${esc(c)}</code></pre></div>`).join('');
 }
 function settingsTab(){
+  $('#autostart').checked=!!S.settings.autostart;$('#auto-l').hidden=S.mode!=='app';
   $('#ctx').value=String(S.settings.ctx);$('#res').value=S.settings.reserve;$('#resv').textContent=f1(S.settings.reserve)+' GB';$('#tight').checked=!!S.settings.tight;
   const app=S.mode==='app';
   $('#hw-src').textContent=app?(S.whatIf?'Was-wäre-wenn: Die Empfehlungen rechnen mit der gewählten Vorlage statt mit deiner echten Hardware.':'Von diesem Rechner gemessen. Freier Speicher wird alle 10 Sekunden aktualisiert.'):'Wähle eine Vorlage oder trag deine Werte ein. Die Browser-Version kann deine Hardware nicht genau auslesen.';
@@ -743,7 +815,8 @@ function settingsTab(){
   $('#lan').hidden=!app;$('#localm').hidden=!app;
   if(app){
     $('#lan-on').checked=!!S.status?.lan?.on;
-    $('#lan-url').innerHTML=S.status?.lan?.on?`Am Handy öffnen: <b>${esc(S.status.lan.url||'')}</b>`:'';
+    const ln=S.status?.lan||{};
+    $('#lan-url').innerHTML=ln.on?`<p style="margin:0">Kopplungscode: <b class="num" style="font-size:26px;letter-spacing:.12em;font-family:var(--hd)">${esc(ln.code||'')}</b></p><p class="mute" style="margin:4px 0 0">Adresse im Browser: <b>${esc(ln.url||'')}</b>. ${ln.paired?`${ln.paired} Gerät${ln.paired===1?'':'e'} gekoppelt.`:'Noch kein Gerät gekoppelt.'}</p>${ln.paired?'<button id="pair-reset" style="margin-top:8px;min-height:36px">Neuen Code, alle Geräte abmelden</button>':''}`:'';
     $('#localm-list').innerHTML=S.local.length?`<table><tbody>${S.local.map(l=>`<tr><td>${esc(l.name)}</td><td class="r num">${gb(l.sizeGB)}</td><td><button style="min-height:36px" data-del="${esc(l.key)}">Löschen</button></td></tr>`).join('')}</tbody></table>`:'<p class="mute small">Noch nichts geladen.</p>';
   }
 }
@@ -752,9 +825,9 @@ function footer(){
   $('#srcs').innerHTML=CAT.sources.map(s=>`<li><a href="${esc(s.url)}">${esc(s.name)}</a></li>`).join('');
 }
 function render(){
-  compute();mach();memmap();picks();changes();modelsTab();compare();runner();chatState();agentTab();settingsTab();
+  compute();mach();oneClick();memmap();picks();changes();modelsTab();compare();runner();chatState();agentTab();agRender();settingsTab();
 }
-function renderLive(){compute();mach();memmap();picks();modelsTab();compare();runner();chatState()}
+function renderLive(){compute();mach();oneClick();memmap();picks();modelsTab();compare();runner();chatState();agSide()}
 
 /* ---------- Navigation ---------- */
 const VIEWS=['cockpit','modelle','vergleich','chat','agent','einstellungen'];
@@ -763,6 +836,7 @@ function route(){
   for(const x of VIEWS)$('#v-'+x).classList.toggle('on',x===v);
   for(const a of document.querySelectorAll('nav.tabs a')){if(a.getAttribute('href')==='#'+v)a.setAttribute('aria-current','page');else a.removeAttribute('aria-current')}
   if(v==='vergleich')compare();
+  if(v==='agent')agRender();
 }
 addEventListener('hashchange',route);
 
@@ -779,9 +853,25 @@ async function start(mid,tag){
   catch(err){dialog(`<h3>Start fehlgeschlagen</h3><p>${esc(err.message)}</p>`)}
 }
 function confirm2(e){return window.__force||(dialog(`<h3>Passt eigentlich nicht</h3><p>${esc(e.m.name)} braucht etwa ${gb(e.need)}, frei sind gerade weniger. Schließ andere Programme oder nimm eine kleinere Variante. Wenn du es trotzdem versuchst, wird es sehr langsam.</p><div class="acts"><button class="pri" id="force" data-start="${esc(e.m.id)}|${esc(e.q.tag)}">Trotzdem starten</button></div>`),false)}
+document.addEventListener('toggle',ev=>{const d=ev.target;if(d.classList?.contains('tc')&&d.dataset.i!=null){const it=AG.items[+d.dataset.i];if(it)it.uOpen=d.open}},true);
 document.addEventListener('click',async ev=>{
   const t=ev.target.closest('button,tr.mrow');if(!t)return;
   if(t.id==='dlg-x'){$('#dlg').close();return}
+  if(t.dataset.one){await oneGo();return}
+  if(t.dataset.ag){const[k,i]=t.dataset.ag.split('|');const it=AG.items[+i];if(it?._res){if(k==='always')AG.always=true;it._res(k!=='no');it._res=null}return}
+  if(t.dataset.scen!==undefined){const d=DEMO[+t.dataset.scen];AG.items=[];AG.changed=[];agRun(d.task);return}
+  if(t.dataset.undo!==undefined){
+    if(AG.demo){const p=t.dataset.undo;AG.changed=p?AG.changed.filter(x=>x!==p):[];AG.items.push({t:'info',text:(p||'Alle Änderungen')+' rückgängig gemacht (Vorführung).'});agRender();return}
+    try{const r=await api('/api/ws/undo',{root:AG.root,path:t.dataset.undo});AG.changed=r.changed||[];AG.items.push({t:'info',text:r.restored.length?'Rückgängig gemacht: '+r.restored.join(', '):'Nichts zum Rückgängigmachen.'});
+      if(r.restored.length)AG.msgs.push({role:'user',content:'Note: I reverted your changes to: '+r.restored.join(', ')+'. Those files are back to their original content.'})}catch(e){AG.items.push({t:'info',text:e.message,bad:1})}
+    agRender();return}
+  if(t.id==='ag-pick'){t.disabled=true;try{const r=await api('/api/pickfolder',{});if(r.folder){$('#ag-dir').value=r.folder;await agOpen(r.folder)}}catch(e){const m=$('#ag-dmsg');if(m){m.textContent=e.message;m.className='small st-bad'}}t.disabled=false;return}
+  if(t.id==='ag-open'){await agOpen($('#ag-dir').value.trim());return}
+  if(t.dataset.agdir){await agOpen(t.dataset.agdir);return}
+  if(t.id==='pair-reset'){try{await api('/api/pair/reset',{});await poll(true);settingsTab()}catch(e){dialog(`<p>${esc(e.message)}</p>`)}return}
+  if(t.id==='peers-find'){await findPeers();return}
+  if(t.id==='ag-new'){AG.items=[];AG.msgs=[];AG.stats=null;agRender();$('#ag-in').focus();return}
+  if(t.id==='ag-close'){AG.root=null;AG.items=[];AG.msgs=[];AG.changed=[];agRender();return}
   if(t.dataset.copy!==undefined){try{await navigator.clipboard.writeText(t.dataset.copy);t.textContent='Kopiert'}catch(e){t.textContent='Markieren und kopieren'}setTimeout(()=>t.textContent='Kopieren',1800);return}
   if(t.dataset.start){const[m,q]=t.dataset.start.split('|');if(t.id==='force'){window.__force=true;$('#dlg').close()}await start(m,q);window.__force=false;return}
   if(t.dataset.hf){try{await api('/api/model/start',{repo:t.dataset.hf,tag:'',alias:'hf-modell',label:t.dataset.hf,ctx:S.settings.ctx});location.hash='#cockpit';poll(true)}catch(e){dialog(`<p>${esc(e.message)}</p>`)}return}
@@ -842,6 +932,9 @@ $('#compose').addEventListener('submit',async ev=>{
   S.chatBusy=false;chatState();
 });
 $('#ci').addEventListener('keydown',e=>{if(e.key==='Enter'&&!e.shiftKey){e.preventDefault();$('#compose').requestSubmit()}});
+$('#ag-form').addEventListener('submit',ev=>{ev.preventDefault();if(AG.busy){agStop();return}const v=$('#ag-in').value.trim();if(!v)return;$('#ag-in').value='';agRun(v)});
+$('#ag-in').addEventListener('keydown',e=>{if(e.key==='Enter'&&!e.shiftKey){e.preventDefault();$('#ag-form').requestSubmit()}});
+$('#autostart').addEventListener('change',e=>{S.settings.autostart=e.target.checked;persist()});
 new ResizeObserver(()=>{if($('#v-vergleich').classList.contains('on'))compare()}).observe($('#sc'));
 
 /* ---------- Vorführung (Browser-Version) ---------- */
@@ -857,7 +950,8 @@ function simStart(mid,tag){
     if(t<1.6){srv.runtimePct=Math.min(100,t/1.6*100);L('llama.cpp (Vulkan-Fassung) wird geladen')}
     else if(t<10){srv.phase='downloading';srv.runtimePct=100;srv.doneGB=q.diskGB*(t-1.6)/8.4;srv.mbps=12.5;L('Download von huggingface.co/'+q.repo+(q.tag?' ('+q.tag+')':''))}
     else if(t<12.5){srv.phase='loading';srv.doneGB=q.diskGB;srv.mbps=0;L('load_tensors: Modell wird in den Speicher geladen')}
-    else{srv.phase='ready';L('Server bereit, Tempo wird gemessen');const j=0.92+Math.random()*0.12;srv.bench={gen:gen*j,pp:pp*(0.9+Math.random()*0.15),est:gen,date:'sim',sim:true};clearInterval(S.simT)}
+    else{srv.phase='ready';L('Server bereit, Tempo wird gemessen');const j=0.92+Math.random()*0.12;srv.bench={gen:gen*j,pp:pp*(0.9+Math.random()*0.15),est:gen,date:'sim',sim:true};clearInterval(S.simT);
+      if(S.oneSim){S.oneSim=false;location.hash='#agent';$('#ag-in').value=DEMO[0].task;agRender()}}
     runner();chatState();
   },200);
   location.hash='#cockpit';runner();chatState();
@@ -884,16 +978,325 @@ async function simReply(txt,a){
   a.stat=`${tps(gen)} Tokens/s, ${parts.length} Tokens (Vorführung)`;
 }
 
+/* ---------- Ein Klick ---------- */
+function oneBest(){return PICKS.max||PICKS.bal||PICKS.fast||null}
+function isDownloaded(m,q){
+  const repo=q.repo.toLowerCase(),tag=(q.tag||'').toLowerCase();
+  return (S.local||[]).some(l=>(l.name||'').toLowerCase()===repo&&(l.files||[]).some(f=>!tag||f.toLowerCase().includes(tag)));
+}
+const CLOUD_VS=['opus55-medium','fable52-high','gpt62-sol-medium'];
+const cName=c=>c.name.replace(/^Claude /,'')+' '+c.effort;
+function vsGroup(title,rows,fmt,max){
+  return `<div class="vs-g"><h3>${title}</h3>${rows.map(r=>`<div class="vs-row${r.me?' me':''}"><span>${esc(r.n)}</span><i style="width:${clamp(max>0?r.v/max*100:0,1,100)}%"></i><span>${fmt(r.v)}</span></div>`).join('')}</div>`;
+}
+function oneClick(){
+  const box=$('#one');if(!box||!CAT)return;
+  const e=oneBest();
+  if(!e){box.innerHTML=`<div><h2>Gerade passt kein Modell in den freien Speicher</h2><p class="lead">Schließ ein paar Programme oder senke die Kontextlänge unter „Hardware und Einstellungen“. Die Empfehlung rechnet bei jedem Start neu.</p></div>`;return}
+  const bug=CAT.tasks.find(t=>t.id==='bugfix');
+  const cl=CLOUD_VS.map(id=>CAT.cloud.find(c=>c.id===id)).filter(Boolean);
+  const me={n:e.m.name+' lokal',me:1};
+  const intel=[{...me,v:e.idx||0},...cl.map(c=>({n:cName(c),v:c.index}))];
+  const time=[{...me,v:taskTime(e,bug)},...cl.map(c=>({n:cName(c),v:cloudTime(c,bug)}))];
+  const cost=[{...me,v:0},...cl.filter(c=>c.aaCost).map(c=>({n:cName(c),v:c.aaCost}))];
+  const st=S.status?.server;const app=S.mode==='app';
+  const busy=st&&['starting','runtime','downloading','loading'].includes(st.phase);
+  const have=app&&isDownloaded(e.m,e.q);
+  let btn,sub;
+  if(!app){btn=`<button class="pri go" data-one="1">Vorführen</button>`;sub=`Im Programm lädt dieser Knopf ${gb(e.q.diskGB)}, startet das Modell und öffnet den Coding-Agent. Hier siehst du den Ablauf im Zeitraffer.`}
+  else if(st&&st.phase==='ready'){btn=`<a class="btn pri go" href="#agent">Agent öffnen</a>`;sub=`${esc(st.label||st.repo)} läuft${st.modelId&&st.modelId!==e.m.id?', nicht die Empfehlung':''}.`}
+  else if(busy){btn=`<button class="pri go" disabled>${{downloading:'Lädt herunter …',loading:'Lädt in den Speicher …',runtime:'Lädt llama.cpp …',starting:'Startet …'}[st.phase]}</button>`;sub=st.phase==='downloading'&&st.totalGB?`${f1(st.doneGB)} von ${f1(st.totalGB)} GB${st.mbps?`, noch ${dur((st.totalGB-st.doneGB)*1000/st.mbps)}`:''}. Danach öffnet sich der Agent.`:'Danach öffnet sich der Agent.'}
+  else{btn=`<button class="pri go" data-one="1">${have?'Starten und Agent öffnen':'Mit einem Klick einrichten'}</button>`;sub=have?'Schon geladen, startet in Sekunden.':`Lädt ${gb(e.q.diskGB)} (etwa ${dur(e.q.diskGB*8/100*1000)} bei 100 Mbit), startet das Modell und öffnet den Agent. Ab dann startet es automatisch.`}
+  const pc=(S.peers||[]).find(p=>p.model)||(S.peers||[])[0];
+  if(pc&&S.status?.os==='android')sub+=` Schneller geht es mit deinem PC: <a href="${esc(pc.url)}" style="color:var(--coi);font-weight:600">${esc(pc.name||'PC')} verbinden</a>${pc.model?` (${esc(pc.model)} läuft)`:''}.`;
+  const an=S.autoNote;
+  const note=an?`<p class="note">Gestartet wurde ${esc(an.using.m.name)}, weil es schon geladen war. Besser wäre ${esc(an.better.m.name)} (${gb(an.better.q.diskGB)} Download). <button data-start="${esc(an.better.m.id)}|${esc(an.better.q.tag)}" style="min-height:36px;margin-left:6px">Jetzt laden</button></p>`:'';
+  box.innerHTML=`<div>
+    <p class="role" style="margin:0 0 8px">Empfehlung für ${app?'diesen Rechner':'diese Hardware'}, mit ${f1(HW.ram.freeGB)} GB freiem Speicher</p>
+    <h2>${esc(e.m.name)} ist gerade das beste Modell für dich</h2>
+    <p class="lead">Intelligenz ${e.idx==null?'–':f0(e.idx)}, etwa ${tps(e.gen)} Tokens pro Sekunde, ein Bugfix mit dem Agent dauert rund ${dur(taskTime(e,bug))}. Läuft offline und kostet nichts pro Aufgabe.</p>
+    <div class="acts">${btn}<span class="sub">${sub}</span></div>${note}
+  </div>
+  <div class="vs">
+    ${vsGroup('Intelligenz (Index v5)',intel,v=>f0(v),70)}
+    ${vsGroup('Zeit für einen Bugfix',time,v=>dur(v),Math.max(...time.map(r=>r.v)))}
+    ${cost.length>1?vsGroup('Kosten einer schweren Agenten-Aufgabe',cost,v=>v?f1(v)+' $':'0 $',Math.max(...cost.map(r=>r.v))):''}
+    <p class="mute small" style="margin:0">Cloud-Werte von Artificial Analysis und aus Messungen, Details unter „Vergleich mit Cloud“.</p>
+  </div>`;
+}
+async function oneGo(){
+  const e=oneBest();if(!e)return;
+  if(S.mode!=='app'){S.oneSim=true;simStart(e.m.id,e.q.tag);return}
+  const st=S.status?.server;if(st&&st.phase==='ready'){location.hash='#agent';return}
+  S.settings.autostart=true;persist();S.oneclick=true;
+  await start(e.m.id,e.q.tag);oneClick();
+}
+async function autoStart(){
+  if(S.mode!=='app'||S.autoDone||!S.settings.autostart)return;S.autoDone=true;
+  const st=S.status?.server;if(st&&!['idle','stopped','error'].includes(st.phase))return;
+  const best=oneBest();if(!best)return;
+  if(isDownloaded(best.m,best.q)){S.oneclick=!!S.settings.autoAgent;await start(best.m.id,best.q.tag);return}
+  const have=ALL.filter(e=>e.ok&&e.idx!=null&&e.gen>=2&&isDownloaded(e.m,e.q));
+  if(!have.length)return;
+  const alt=have.reduce((a,b)=>b.idx>a.idx?b:a);
+  S.autoNote={better:best,using:alt};await start(alt.m.id,alt.q.tag);oneClick();
+}
+
+/* ---------- Coding-Agent ---------- */
+const AG={root:null,name:'',git:false,items:[],msgs:[],busy:false,ctl:null,changed:[],always:false,stats:null,tps:0};
+const TOOLS=[
+ {type:'function',function:{name:'list_files',description:'List files and folders of the project or of a subfolder.',parameters:{type:'object',properties:{path:{type:'string',description:'Folder relative to the project root, default "."'},depth:{type:'integer',description:'Levels to show, 1 to 3, default 2'}}}}},
+ {type:'function',function:{name:'read_file',description:'Read a text file. Lines are prefixed with their number and "│". Read long files in parts with start_line and end_line.',parameters:{type:'object',properties:{path:{type:'string'},start_line:{type:'integer'},end_line:{type:'integer'}},required:['path']}}},
+ {type:'function',function:{name:'search',description:'Search all text files of the project for a text (case-insensitive) or a regular expression. Returns path:line: text.',parameters:{type:'object',properties:{pattern:{type:'string'},path:{type:'string',description:'Optional subfolder'},regex:{type:'boolean'}},required:['pattern']}}},
+ {type:'function',function:{name:'edit_file',description:'Replace an exact piece of text in a file. old_text must occur exactly once; copy it from read_file without the line numbers. Prefer this for changes to existing files.',parameters:{type:'object',properties:{path:{type:'string'},old_text:{type:'string'},new_text:{type:'string'},replace_all:{type:'boolean'}},required:['path','old_text','new_text']}}},
+ {type:'function',function:{name:'write_file',description:'Create a new file, or replace the whole content of a file.',parameters:{type:'object',properties:{path:{type:'string'},content:{type:'string'}},required:['path','content']}}},
+ {type:'function',function:{name:'run_command',description:'Run a shell command in the project folder and return its output and exit code. Use it for tests, builds, linters, git status and scripts. Not for interactive programs or servers that keep running.',parameters:{type:'object',properties:{command:{type:'string'},timeout_s:{type:'integer',description:'Seconds, default 120'}},required:['command']}}}
+];
+function agSys(){
+  const os=S.status?.os||'windows';const sh=os==='windows'?'cmd.exe on Windows':'bash';
+  return `You are a careful coding agent working in the user's project "${AG.name}". You run on the user's own computer (${os}) and can only act through the tools: they read and change files inside the project folder and run commands there.
+How to work:
+1. Look first: list_files, then read the files that matter. Never guess what a file contains.
+2. Make small, targeted changes with edit_file. Use write_file for new files or complete rewrites.
+3. After changing code, check it with run_command (shell: ${sh}), for example by running the tests. Fix what fails.
+4. No destructive commands (deleting user files, git push, git reset --hard) unless the user asks. Avoid commands that wait for input or never finish.
+5. Paths are relative to the project folder.
+When you are done, reply with a short summary: what was wrong or what you built, which files you changed, how you checked it. Reply in the language of the user's request.`;
+}
+function tLabel(n,a){const p=a?.path||'';return {list_files:'Sieht sich '+(p&&p!=='.'?p:'das Projekt')+' an',read_file:'Liest '+p,search:'Sucht „'+(a?.pattern||'')+'“',edit_file:'Ändert '+p,write_file:'Schreibt '+p,run_command:'Befehl: '+(a?.command||'')}[n]||n}
+function md(t){
+  return String(t||'').split(/```[\w+-]*\n?/).map((p,i)=>i%2?`<pre><code>${esc(p.replace(/\n$/,''))}</code></pre>`:esc(p).replace(/`([^`\n]+)`/g,'<code>$1</code>').replace(/\*\*([^*\n]+)\*\*/g,'<b>$1</b>')).join('');
+}
+function lineDiff(a,b){
+  const A=a.split('\n'),B=b.split('\n');let s=0;while(s<A.length&&s<B.length&&A[s]===B[s])s++;
+  let e=0;while(e<A.length-s&&e<B.length-s&&A[A.length-1-e]===B[B.length-1-e])e++;
+  const a2=A.slice(s,A.length-e),b2=B.slice(s,B.length-e);let ops=[];
+  if(a2.length&&b2.length&&a2.length*b2.length<=90000){
+    const n=a2.length,m=b2.length;const L=Array.from({length:n+1},()=>new Uint16Array(m+1));
+    for(let i=n-1;i>=0;i--)for(let j=m-1;j>=0;j--)L[i][j]=a2[i]===b2[j]?L[i+1][j+1]+1:Math.max(L[i+1][j],L[i][j+1]);
+    let i=0,j=0;while(i<n&&j<m){if(a2[i]===b2[j]){ops.push(['c',a2[i]]);i++;j++}else if(L[i+1][j]>=L[i][j+1])ops.push(['d',a2[i++]]);else ops.push(['a',b2[j++]])}
+    while(i<n)ops.push(['d',a2[i++]]);while(j<m)ops.push(['a',b2[j++]]);
+  }else ops=[...a2.map(x=>['d',x]),...b2.map(x=>['a',x])];
+  return {from:Math.max(0,s-2)+1,ops:[...A.slice(Math.max(0,s-2),s).map(x=>['c',x]),...ops,...A.slice(A.length-e,A.length-e+2).map(x=>['c',x])]};
+}
+function diffHtml(a,b){
+  const d=a?lineDiff(a,b):{from:1,ops:b.split('\n').map(x=>['a',x])};
+  const add=d.ops.filter(o=>o[0]==='a').length,del=d.ops.filter(o=>o[0]==='d').length;
+  const more=d.ops.length>300?`<span class="c">… ${d.ops.length-300} weitere Zeilen</span>`:'';
+  return `<p class="small mute" style="margin:6px 0 0">${a?'':'Neue Datei, '}+${add} −${del} Zeilen${a?`, ab Zeile ${d.from}`:''}</p><pre class="df">${d.ops.slice(0,300).map(([k,l])=>`<span class="${k}">${k==='a'?'+':k==='d'?'−':' '} ${esc(l)}</span>`).join('')}${more}</pre>`;
+}
+function agItem(it,i){
+  if(it.t==='user')return `<div class="ag-u">${esc(it.text)}</div>`;
+  if(it.t==='ai')return `<div class="ag-a">${it.think?`<details><summary>Gedanken</summary>${esc(it.think)}</details>`:''}${md(it.text)}${it.live&&!it.text?'<span class="mute small">denkt nach …</span>':''}</div>`;
+  if(it.t==='info')return `<p class="small ${it.bad?'st-bad':'mute'}" style="margin:0">${esc(it.text)}</p>`;
+  const st={run:['läuft …',''],ok:['fertig','st-ok'],err:['Fehler','st-bad'],wait:['wartet auf dich','st-warn'],no:['abgelehnt','st-bad']}[it.status]||['',''];
+  const isEdit=it.name==='edit_file'||it.name==='write_file';
+  const body=isEdit&&it.meta&&it.meta.after!=null?diffHtml(it.meta.before||'',it.meta.after):it.result?`<pre>${esc(it.result)}</pre>`:'';
+  const ask=it.status==='wait'?`<div class="ask"><button class="pri" data-ag="ok|${i}">Ausführen</button><button data-ag="no|${i}">Ablehnen</button><button data-ag="always|${i}">Für diese Aufgabe immer erlauben</button>${AG.demo?'<span class="mute small">Vorführung, nichts läuft wirklich.</span>':''}</div>`:'';
+  const open=it.uOpen??(it.status==='wait'||it.status==='err'||(isEdit&&it.status==='ok')||(it.name==='run_command'&&it.status!=='run'));
+  return `<details class="tc${it.status==='wait'?' wait':''}" data-i="${i}"${open?' open':''}><summary><span class="tl">${esc(tLabel(it.name,it.args))}</span><span class="ts ${st[1]}">${st[0]}</span></summary>${body}${ask}</details>`;
+}
+let agRaf=0;
+function agUpdLast(){if(agRaf)return;agRaf=requestAnimationFrame(()=>{agRaf=0;const log=$('#ag-log');const i=AG.items.length-1;if(i<0)return;const el=log.children[i];if(el)el.outerHTML=agItem(AG.items[i],i);else agRender();log.lastElementChild?.scrollIntoView({block:'nearest'})})}
+function agReady(){const st=S.status?.server;return AG.demo||(st&&st.phase==='ready')}
+function agRender(){
+  AG.demo=S.mode!=='app';
+  agProj();
+  const log=$('#ag-log');
+  log.innerHTML=AG.items.length?AG.items.map(agItem).join(''):`<p class="mute">${AG.demo?'Wähl oben eine Beispiel-Aufgabe oder schreib selbst eine. Die Vorführung zeigt, wie der Agent arbeitet: Er schaut sich das Projekt an, führt Tests aus, ändert Code und prüft das Ergebnis.':AG.root?'Beschreib unten, was der Agent tun soll.':'Öffne zuerst deinen Projektordner.'}</p>`;
+  const ready=agReady();
+  $('#ag-in').disabled=!ready||(!AG.demo&&!AG.root);
+  const go=$('#ag-go');go.textContent=AG.busy?'Stopp':'Los';go.classList.toggle('pri',!AG.busy);go.disabled=!AG.busy&&$('#ag-in').disabled;
+  $('#ag-sub').textContent=AG.demo?'Vorführung mit einem Beispielprojekt. Im Programm arbeitet der Agent in deinem eigenen Ordner, mit dem Modell auf deinem Rechner.':'Der Agent liest dein Projekt, ändert Dateien und führt Tests aus, mit dem Modell auf deinem Rechner. Er arbeitet nur im gewählten Ordner, Befehle laufen erst nach deiner Freigabe.';
+  agSide();
+  log.lastElementChild?.scrollIntoView({block:'nearest'});
+}
+function agProj(){
+  const box=$('#ag-proj');
+  if(AG.demo){box.innerHTML=`<div><b>Beispielprojekt „rechnung“</b> <span class="badge">Vorführung</span><p class="mute small" style="margin:4px 0 0">Ein kleines Python-Projekt mit einem Fehler und Tests. Wähl eine Aufgabe:</p></div><div class="scen">${DEMO.map((d,i)=>`<button data-scen="${i}" ${AG.busy?'disabled':''}>${esc(d.title)}</button>`).join('')}</div>`;return}
+  if(!AG.root){
+    const rec=S.status?.state?.recent||[];const os=S.status?.os;
+    box.innerHTML=`<label class="small mute" for="ag-dir">Projektordner</label><div class="row"><input type="text" id="ag-dir" value="${esc(S.agent?.lastDir||'')}" placeholder="${os==='windows'?'C:\\Users\\du\\projekte\\mein-projekt':'/home/du/projekte/mein-projekt'}">${os!=='android'?'<button id="ag-pick">Ordner wählen</button>':''}<button class="pri" id="ag-open">Öffnen</button></div>${rec.length?`<div class="chips">${rec.map(d=>`<button data-agdir="${esc(d)}" title="${esc(d)}">${esc(d.split(/[\\/]/).pop()||d)}</button>`).join('')}</div>`:''}<p class="small" id="ag-dmsg" style="margin:0"></p>`;
+  }else box.innerHTML=`<div class="row" style="justify-content:space-between"><div><b>${esc(AG.name)}</b> ${AG.git?'<span class="badge">Git</span>':''}<p class="mute small" style="margin:4px 0 0;overflow-wrap:anywhere">${esc(AG.root)}</p></div><div class="acts"><button id="ag-new" ${AG.busy?'disabled':''}>Neue Aufgabe</button><button id="ag-close" ${AG.busy?'disabled':''}>Anderer Ordner</button></div></div>`;
+}
+function agSide(){
+  const st=S.status?.server;const e=oneBest();
+  let h=`<h3>Modell</h3><p class="small" style="margin:0 0 14px">${AG.demo?esc((e?.m.name||'')+', geschätzt '+tps(e?.gen||0)+' Tokens/s'):agReady()?esc(st.label||st.repo)+(AG.tps?`, ${tps(AG.tps)} Tokens/s`:''):'Kein Modell gestartet.'}</p>`;
+  if(!agReady()&&e)h+=`<button class="pri" data-one="1" style="width:100%;margin:-4px 0 16px">${esc(e.m.name)} starten</button>`;
+  h+=`<h3>Geänderte Dateien</h3>`+(AG.changed.length?`<ul>${AG.changed.map(p=>`<li><span style="overflow-wrap:anywhere">${esc(p)}</span><button data-undo="${esc(p)}" ${AG.busy?'disabled':''}>Rückgängig</button></li>`).join('')}</ul><button data-undo="" style="margin-top:10px;width:100%" ${AG.busy?'disabled':''}>Alles rückgängig</button>`:'<p class="mute small" style="margin:0">Noch keine.</p>');
+  if(AG.stats)h+=`<p class="mute small" style="margin:14px 0 0">Letzte Aufgabe: ${AG.stats.steps} Schritt${AG.stats.steps===1?'':'e'}, ${dur(AG.stats.sec)}.</p>`;
+  $('#ag-side').innerHTML=h;
+}
+async function agOpen(dir,quiet){
+  try{const r=await api('/api/ws/open',{folder:dir});
+    AG.root=r.root;AG.name=r.name;AG.git=r.git;AG.changed=r.changed||[];AG.items=[];AG.msgs=[];
+    if(S.agent)S.agent.lastDir=r.root;if(S.status?.state){const rc=(S.status.state.recent||[]).filter(x=>x!==r.root);S.status.state.recent=[r.root,...rc].slice(0,8)}
+    agRender();if(!quiet)$('#ag-in').focus();
+  }catch(e){if(quiet)return;const m=$('#ag-dmsg');if(m){m.textContent=e.message;m.className='small st-bad'}}
+}
+function agAsk(it){return new Promise(res=>{it._res=res})}
+function clipT(s,n){s=String(s);return s.length>n?s.slice(0,n/2)+`\n… ${s.length-n} Zeichen ausgelassen …\n`+s.slice(-n/2):s}
+function agTrim(ctx){
+  const budget=ctx*0.7*3.2-6000;let tot=AG.msgs.reduce((s,m)=>s+String(m.content||'').length+(m.tool_calls?JSON.stringify(m.tool_calls).length:0),0);
+  for(const m of AG.msgs){if(tot<=budget)break;if(m.role==='tool'&&m.content.length>400){tot-=m.content.length-160;m.content=m.content.slice(0,160)+' … [gekürzt, um Platz im Kontext zu sparen. Bei Bedarf neu lesen.]'}}
+}
+async function agStream(body,ai,signal){
+  const r=await fetch('/v1/chat/completions',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body),signal});
+  if(!r.ok){const t=await r.text();let m=t;try{const j=JSON.parse(t);m=j.error?.message||j.error||t}catch(e){}throw new Error(String(m).slice(0,400))}
+  const rd=r.body.getReader(),dec=new TextDecoder();let buf='',content='',toks=0,tim=null;const calls=[];
+  for(;;){const{value,done}=await rd.read();if(done)break;buf+=dec.decode(value,{stream:true});let i;
+    while((i=buf.indexOf('\n'))>=0){const line=buf.slice(0,i).trim();buf=buf.slice(i+1);if(!line.startsWith('data:'))continue;const d=line.slice(5).trim();if(d==='[DONE]')continue;
+      let j;try{j=JSON.parse(d)}catch(e){continue}
+      if(j.error)throw new Error(j.error.message||'Fehler im Modell');
+      const dl=j.choices?.[0]?.delta||{};
+      if(dl.content){content+=dl.content;ai.text+=dl.content;toks++}
+      if(dl.reasoning_content){ai.think+=dl.reasoning_content;toks++}
+      for(const tc of dl.tool_calls||[]){const k=tc.index??calls.length;const c=calls[k]||(calls[k]={id:'',name:'',args:''});if(tc.id)c.id=tc.id;if(tc.function?.name)c.name+=tc.function.name;if(tc.function?.arguments)c.args+=tc.function.arguments;toks++}
+      if(j.timings)tim=j.timings}
+    agUpdLast()}
+  calls.forEach((c,i)=>{if(!c.id)c.id='call_'+Date.now().toString(36)+i});
+  if(tim?.predicted_per_second)AG.tps=tim.predicted_per_second;
+  return {content,calls:calls.filter(c=>c&&c.name),toks};
+}
+async function agRun(task){
+  if(AG.busy||!task)return;
+  AG.items.push({t:'user',text:task});
+  if(AG.demo)return agDemo(task);
+  if(!AG.msgs.length)AG.msgs.push({role:'system',content:agSys()});
+  AG.msgs.push({role:'user',content:task});
+  AG.busy=true;AG.stop=false;agRender();
+  const model=S.status?.server?.alias||'lokal';const ctx=S.status?.server?.ctx||S.settings.ctx||32768;
+  let steps=0;const t0=performance.now();
+  try{
+    while(!AG.stop&&steps<60){
+      steps++;agTrim(ctx);
+      const ai={t:'ai',text:'',think:'',live:true};AG.items.push(ai);agRender();
+      AG.ctl=new AbortController();
+      const r=await agStream({model,messages:AG.msgs,tools:TOOLS,stream:true},ai,AG.ctl.signal);
+      ai.live=false;if(!ai.text&&!ai.think)AG.items.splice(AG.items.indexOf(ai),1);
+      AG.msgs.push({role:'assistant',content:r.content||'',...(r.calls.length?{tool_calls:r.calls.map(c=>({id:c.id,type:'function',function:{name:c.name,arguments:c.args||'{}'}}))}:{})});
+      agRender();
+      if(!r.calls.length)break;
+      for(const c of r.calls){
+        if(AG.stop){AG.msgs.push({role:'tool',tool_call_id:c.id,content:'Stopped by the user.'});continue}
+        let args={},bad=null;try{args=c.args?JSON.parse(c.args):{}}catch(e){bad='Arguments are not valid JSON: '+e.message}
+        const it={t:'tool',name:c.name,args,status:'run'};AG.items.push(it);agRender();
+        let content;
+        if(bad){it.status='err';it.result=bad;content='Error: '+bad}
+        else{
+          if(c.name==='run_command'&&!AG.always&&!$('#ag-autorun').checked){it.status='wait';agRender();const ok=await agAsk(it);
+            if(!ok){it.status='no';agRender();AG.msgs.push({role:'tool',tool_call_id:c.id,content:AG.stop?'Stopped by the user.':'The user declined this command. Do not run it again. Continue another way or explain what you need.'});continue}
+            it.status='run';agRender()}
+          try{const res=await api('/api/ws/tool',{root:AG.root,tool:c.name,args});it.status=res.ok?'ok':'err';it.result=res.result;it.meta=res.meta;content=res.result;
+            if(res.ok&&res.meta?.path&&(c.name==='edit_file'||c.name==='write_file')&&!AG.changed.includes(res.meta.path))AG.changed.push(res.meta.path)}
+          catch(e){it.status='err';it.result=e.message;content='Error: '+e.message}
+        }
+        AG.msgs.push({role:'tool',tool_call_id:c.id,content:clipT(content,24000)});agRender();
+      }
+    }
+    if(steps>=60)AG.items.push({t:'info',text:'Nach 60 Schritten angehalten. Schreib „weiter“, wenn der Agent weitermachen soll.'});
+    if(AG.stop)AG.items.push({t:'info',text:'Angehalten.'});
+  }catch(e){
+    const last=AG.msgs[AG.msgs.length-1];
+    if(last?.tool_calls)for(const tc of last.tool_calls)if(!AG.msgs.some(m=>m.tool_call_id===tc.id))AG.msgs.push({role:'tool',tool_call_id:tc.id,content:'Stopped.'});
+    AG.items=AG.items.filter(x=>!(x.t==='ai'&&x.live&&!x.text&&!x.think));
+    AG.items.push(e.name==='AbortError'?{t:'info',text:'Angehalten.'}:{t:'info',text:'Fehler: '+e.message,bad:1});
+  }
+  AG.stats={steps,sec:(performance.now()-t0)/1000};AG.busy=false;AG.ctl=null;AG.always=false;agRender();
+}
+function agStop(){AG.stop=true;AG.ctl?.abort();for(const it of AG.items)if(it.status==='wait'&&it._res){it._res(false)}}
+
+/* Vorführung des Agents mit einem Beispielprojekt */
+const DF={summe:'def netto(posten):\n    return sum(p["preis"] * p["menge"] for p in posten)\n\n\ndef mit_rabatt(betrag, prozent):\n    return betrag - prozent / 100\n\n\ndef brutto(betrag, mwst=19):\n    return round(betrag * (1 + mwst / 100), 2)\n',
+  test:'from rechnung.summe import netto, mit_rabatt\n\n\ndef test_netto():\n    assert netto([{"preis": 5, "menge": 3}]) == 15\n\n\ndef test_rabatt():\n    assert mit_rabatt(100, 10) == 90\n'};
+DF.summe2=DF.summe.replace('return betrag - prozent / 100','return betrag * (1 - prozent / 100)');
+DF.summe3=DF.summe2+'\n\ndef mwst_anteil(brutto_betrag, mwst=19):\n    """Wie viel Mehrwertsteuer in einem Bruttobetrag steckt."""\n    return round(brutto_betrag - brutto_betrag / (1 + mwst / 100), 2)\n';
+DF.test3=DF.test.replace('import netto, mit_rabatt','import netto, mit_rabatt, mwst_anteil')+'\n\ndef test_mwst_anteil():\n    assert mwst_anteil(119) == 19\n    assert mwst_anteil(107, mwst=7) == 7\n';
+const numbered=(p,t)=>{const l=t.split('\n');if(l[l.length-1]==='')l.pop();return `${p} (${l.length} Zeilen):\n`+l.map((x,i)=>String(i+1).padStart(5)+'│ '+x).join('\n')};
+const DEMO=[
+ {title:'Bug finden und beheben',task:'Die Tests schlagen fehl. Finde den Fehler und behebe ihn.',steps:[
+  ['ai','Ich schaue mir zuerst das Projekt an und lasse die Tests laufen.'],
+  ['tool','list_files',{depth:2},'Projektordner:\nrechnung/\n  __init__.py (0 B)\n  summe.py (1 KB)\ntests/\n  test_summe.py (1 KB)\nREADME.md (1 KB)'],
+  ['tool','run_command',{command:'python -m pytest -q'},'Exit-Code 1 nach 0.6 s\n.F                                                          [100%]\n_______________________________ test_rabatt _______________________________\n    def test_rabatt():\n>       assert mit_rabatt(100, 10) == 90\nE       assert 99.9 == 90\nFAILED tests/test_summe.py::test_rabatt - assert 99.9 == 90\n1 failed, 1 passed in 0.04s'],
+  ['tool','read_file',{path:'rechnung/summe.py'},numbered('rechnung/summe.py',DF.summe)],
+  ['ai','Gefunden: `mit_rabatt` zieht nur `prozent / 100` ab, bei 10 Prozent also 0,1 statt 10 Euro. Ich ändere die Formel so, dass der Anteil vom Betrag abgezogen wird.'],
+  ['tool','edit_file',{path:'rechnung/summe.py',old_text:'return betrag - prozent / 100',new_text:'return betrag * (1 - prozent / 100)'},'rechnung/summe.py geändert (1 Stelle).',{path:'rechnung/summe.py',before:DF.summe,after:DF.summe2}],
+  ['tool','run_command',{command:'python -m pytest -q'},'Exit-Code 0 nach 0.5 s\n..                                                          [100%]\n2 passed in 0.03s'],
+  ['ai','Fertig. In **rechnung/summe.py** hat `mit_rabatt` nur `prozent / 100` abgezogen statt des Anteils vom Betrag. Jetzt rechnet die Funktion `betrag * (1 - prozent / 100)`. Beide Tests laufen durch.']]},
+ {title:'Neue Funktion mit Test',task:'Schreib eine Funktion, die ausrechnet, wie viel Mehrwertsteuer in einem Bruttobetrag steckt, und einen Test dafür.',steps:[
+  ['ai','Ich lese zuerst, wie die Rechenfunktionen aufgebaut sind, damit die neue Funktion dazu passt.'],
+  ['tool','read_file',{path:'rechnung/summe.py'},numbered('rechnung/summe.py',DF.summe2)],
+  ['tool','read_file',{path:'tests/test_summe.py'},numbered('tests/test_summe.py',DF.test)],
+  ['tool','edit_file',{path:'rechnung/summe.py',old_text:'    return round(betrag * (1 + mwst / 100), 2)\n',new_text:'…'},'rechnung/summe.py geändert (1 Stelle).',{path:'rechnung/summe.py',before:DF.summe2,after:DF.summe3}],
+  ['tool','edit_file',{path:'tests/test_summe.py',old_text:'import netto, mit_rabatt',new_text:'…'},'tests/test_summe.py geändert (1 Stelle).',{path:'tests/test_summe.py',before:DF.test,after:DF.test3}],
+  ['tool','run_command',{command:'python -m pytest -q'},'Exit-Code 0 nach 0.5 s\n...                                                         [100%]\n3 passed in 0.03s'],
+  ['ai','Erledigt. Neue Funktion `mwst_anteil(brutto_betrag, mwst=19)` in **rechnung/summe.py**: Sie rechnet den Steueranteil aus dem Bruttobetrag heraus, zum Beispiel 19 Euro aus 119 Euro. Dazu ein Test mit 19 und 7 Prozent in **tests/test_summe.py**. Alle drei Tests laufen durch.']]}
+];
+const sleep=ms=>new Promise(r=>setTimeout(r,ms));
+async function agDemo(task){
+  const e=oneBest();const gen=clamp(e?.gen||8,3,80),pp=clamp(e?.pp||80,20,2000);
+  const sc=DEMO.find(d=>d.task===task)||DEMO[task.toLowerCase().includes('funktion')?1:0];
+  AG.busy=true;AG.stop=false;agRender();const t0=performance.now();let steps=0,ctxTok=1800;
+  for(const st of sc.steps){
+    if(AG.stop)break;steps++;
+    if(st[0]==='ai'){
+      const ai={t:'ai',text:'',live:true};AG.items.push(ai);agRender();
+      await sleep(Math.min(3500,ctxTok/pp*1000));
+      const parts=st[1].match(/\s*\S{1,4}|\s+/g)||[st[1]];const ts=performance.now();
+      for(let i=0;i<parts.length&&!AG.stop;i++){ai.text+=parts[i];const w=ts+(i+1)*1000/gen-performance.now();if(w>0)await sleep(w);if(i%2===0)agUpdLast()}
+      ai.live=false;agRender();ctxTok+=parts.length;
+    }else{
+      const[,name,args,result,meta]=st;const it={t:'tool',name,args,status:'run'};AG.items.push(it);agRender();
+      await sleep(Math.min(2500,ctxTok/pp*400)+300);
+      if(name==='run_command'&&!AG.always&&!$('#ag-autorun').checked){it.status='wait';agRender();const ok=await agAsk(it);if(!ok){it.status='no';agRender();if(AG.stop)break;AG.items.push({t:'info',text:'Abgelehnt. In der Vorführung endet die Aufgabe hier, im Programm würde der Agent einen anderen Weg suchen.'});break}it.status='run';agRender();await sleep(700)}
+      it.status='ok';it.result=result;it.meta=meta;
+      if(meta?.path&&!AG.changed.includes(meta.path))AG.changed.push(meta.path);
+      ctxTok+=Math.round(result.length/3.5);agRender();
+    }
+  }
+  if(AG.stop)AG.items.push({t:'info',text:'Angehalten.'});
+  else if(e){const bug=CAT.tasks.find(t=>t.id==='bugfix');AG.items.push({t:'info',text:`Vorführung im Zeitraffer. Mit ${e.m.name} auf dieser Hardware dauert so eine Aufgabe etwa ${dur(taskTime(e,bug))}.`})}
+  AG.stats={steps,sec:(performance.now()-t0)/1000};AG.busy=false;AG.always=false;agRender();
+}
+
+/* ---------- Kopplung und PCs im WLAN ---------- */
+async function findPeers(){
+  if(S.mode!=='app'||S.status?.remote)return;
+  const b=$('#peers-find');if(b){b.disabled=true;b.textContent='Sucht …'}
+  try{S.peers=(await api('/api/peers')).peers||[]}catch(e){S.peers=[]}
+  if(b){b.disabled=false;b.textContent='Neu suchen'}
+  peersPanel();oneClick();
+}
+function peersPanel(){
+  const box=$('#peers');if(!box)return;
+  const show=S.mode==='app'&&!S.status?.remote&&(S.status?.os==='android'||(S.peers||[]).length>0);
+  box.hidden=!show;if(!show)return;
+  const ps=S.peers||[];
+  $('#peers-list').innerHTML=ps.length?ps.map(p=>`<div class="row" style="justify-content:space-between;padding:8px 0;border-top:1px solid var(--line)"><div><b>${esc(p.name||'PC')}</b><p class="mute small" style="margin:2px 0 0">${p.model?esc(p.model)+' läuft':'Kein Modell gestartet'}</p></div><a class="btn pri" href="${esc(p.url)}">Verbinden</a></div>`).join(''):'<p class="small">Kein PC gefunden. Am PC unter „Hardware und Einstellungen“ die Freigabe im Heimnetz einschalten; Handy und PC müssen im selben WLAN sein.</p>';
+}
+function pairScreen(msg){
+  document.querySelector('main').innerHTML=`<div class="pan" style="max-width:520px;margin:30px auto">
+    <h2>Mit dem PC koppeln</h2>
+    <p>Gib den sechsstelligen Code ein. Er steht am PC in der KI-Zentrale unter „Hardware und Einstellungen“, bei „Handy und andere Geräte“.</p>
+    <form id="pair-f" class="row"><input type="text" id="pair-c" inputmode="numeric" autocomplete="one-time-code" maxlength="7" placeholder="123456" style="font-size:24px;letter-spacing:.15em;width:9em" aria-label="Kopplungscode"><button class="pri">Koppeln</button></form>
+    <p class="small st-bad" id="pair-e">${esc(msg||'')}</p></div>`;
+  $('#mach').innerHTML='<span class="chip">Nicht gekoppelt</span>';$('nav.tabs').hidden=true;
+  $('#pair-f').addEventListener('submit',async ev=>{ev.preventDefault();try{await api('/api/pair',{code:$('#pair-c').value});location.reload()}catch(e){$('#pair-e').textContent=e.message}});
+  $('#pair-c').focus();
+}
+
 /* ---------- Programm-Modus ---------- */
 let pollT=null;
 async function poll(fast){
   clearTimeout(pollT);
   try{
-    const st=await api('/api/status');const was=S.status?.server?.phase;S.status=st;
+    const st=await api('/api/status');const was=S.status?.server?.phase;S.status=st;peersPanel();
     if(st.hw){const old=S.hwRaw;S.hwRaw=st.hw;if(!old||Math.abs((old.ram?.freeGB||0)-(st.hw.ram?.freeGB||0))>0.4||Math.abs(((old.gpus||[])[0]?.vramFreeGB||0)-((st.hw.gpus||[])[0]?.vramFreeGB||0))>0.4)renderLive()}
     if(st.state?.calib)S.calib=st.state.calib;
-    runner();chatState();
-    if(was!=='ready'&&st.server?.phase==='ready'){agentTab();renderLive()}
+    runner();chatState();oneClick();
+    if(was!=='ready'&&st.server?.phase==='ready'){agentTab();renderLive();
+      if(S.oneclick){S.oneclick=false;if(!AG.root&&S.agent?.lastDir)await agOpen(S.agent.lastDir,true);location.hash='#agent'}
+      agRender()}
     if(st.server?.bench&&!S.benchSeen?.[st.server.bench.date]){S.benchSeen={...(S.benchSeen||{}),[st.server.bench.date]:1};renderLive();settingsTab()}
   }catch(e){}
   const busy=['starting','runtime','downloading','loading'].includes(S.status?.server?.phase);
@@ -912,7 +1315,7 @@ async function init(){
   S.prevSnap=saved.snap||null;
   let st=null;
   if(location.protocol.startsWith('http')){
-    try{const c=new AbortController();setTimeout(()=>c.abort(),1500);const r=await fetch('/api/status',{cache:'no-store',signal:c.signal});if(r.ok){const j=await r.json();if(j.app==='ki-zentrale')st=j}}catch(e){}
+    try{const c=new AbortController();setTimeout(()=>c.abort(),1500);const r=await fetch('/api/status',{cache:'no-store',signal:c.signal});if(r.ok){const j=await r.json();if(j.app==='ki-zentrale')st=j}else if(r.status===401){const j=await r.json().catch(()=>({}));if(j.pair){pairScreen();return}}}catch(e){}
   }
   if(st){
     S.mode='app';S.status=st;S.hwRaw=st.hw;
@@ -930,7 +1333,7 @@ async function init(){
   if(!CAT){document.body.insertAdjacentHTML('afterbegin','<p style="padding:20px">Der Modellkatalog fehlt.</p>');return}
   render();route();footer();
   const snap=snapshot();
-  if(S.mode==='app'){api('/api/state',{snap}).catch(()=>{});loadLocal().then(settingsTab);loadAgent().then(agentTab);loadDisc();poll(false)}
+  if(S.mode==='app'){api('/api/state',{snap}).catch(()=>{});loadLocal().then(()=>{settingsTab();oneClick();autoStart()});loadAgent().then(()=>{agentTab();if(S.agent?.lastDir&&!AG.root)agOpen(S.agent.lastDir,true)});loadDisc();poll(false);peersPanel();if(st.os==='android'||!st.remote)findPeers()}
   else store.set({snap});
 }
 init();

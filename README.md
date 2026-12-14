@@ -1,6 +1,8 @@
 # KI-Zentrale
 
-Findet das beste lokale KI-Modell für die Hardware, die du gerade hast, lädt es mit einem Klick und startet Chat und Coding-Agent. Läuft auf Windows, Mac und Linux, mit Grafikkarten von NVIDIA, AMD, Intel und Apple oder nur mit dem Prozessor.
+Findet das beste lokale KI-Modell für die Hardware, die du gerade hast, lädt es mit einem Klick und startet einen eingebauten Coding-Agent dazu. Läuft auf Windows, Mac, Linux und Android, mit Grafikkarten von NVIDIA, AMD, Intel und Apple oder nur mit dem Prozessor.
+
+**Download:** [Releases](https://github.com/DerSchranner1/ki-launcher/releases/latest), dort steht auch, welche Datei für welches Gerät ist.
 
 ## Was sie macht
 
@@ -10,8 +12,10 @@ Findet das beste lokale KI-Modell für die Hardware, die du gerade hast, lädt e
 - **Misst nach dem Start das echte Tempo** und rechnet alle Schätzungen danach mit deinen Werten.
 - **Merkt sich alles** und zeigt beim nächsten Start, was sich geändert hat: mehr oder weniger freier RAM, neue Modelle im Katalog.
 - **Vergleich mit Cloud-Modellen** (Claude Opus 5.5, Fable 5.2, GPT-6.2, Gemini 4 und andere): Intelligenz gegen Wartezeit für eine Frage, einen Bugfix, ein Feature.
-- **Chat** im Browser, **Coding-Agent** mit OpenCode im Projektordner per Klick, Anleitung für Aider und Continue.
-- **Handy im Heimnetz**: Chat mit dem Modell auf dem PC. Vom Handy aus geht nur Anzeige und Chat, nichts lässt sich starten oder löschen.
+- **Ein Klick für alles**: Der große Knopf im Cockpit lädt das empfohlene Modell, startet es und öffnet den Agent. Ab dann startet das beste schon geladene Modell bei jedem Programmstart von selbst. Wird ein besseres Modell empfohlen, als geladen ist, schlägt die KI-Zentrale es vor.
+- **Eingebauter Coding-Agent**: liest das Projekt, ändert Dateien (mit Diff-Ansicht und Rückgängig) und führt Tests aus. Er arbeitet nur im gewählten Ordner, jeder Befehl braucht deine Freigabe, außer du schaltest das ab. OpenCode, Aider und Continue lassen sich weiterhin anbinden, OpenCode wird auf Wunsch ohne Node.js installiert.
+- **Chat** im Browser.
+- **Android-App**: rechnet selbst auf dem Handy (llama.cpp ist eingebaut) oder findet einen PC im WLAN und nutzt dessen Rechenleistung für Chat und Agent. Jedes Gerät koppelt sich einmal mit dem sechsstelligen Code, der am PC steht; ohne Code ist vom Netz aus nichts erreichbar.
 
 ## Neue Modelle ohne Update
 
@@ -41,6 +45,8 @@ sh tools/build.sh
 
 Legt alle Programme und die Browser-Fassung (`dist/index.html`) in `dist/`.
 
+Ein Tag `v*` baut auf GitHub alles, auch die APK, und legt ein Release an (`.github/workflows/release.yml`). Die APK enthält das Backend für Android und `llama-server` aus dem offiziellen Android-Paket von llama.cpp. Die Browser-Fassung landet zusätzlich auf GitHub Pages, sobald unter Settings → Pages als Quelle „GitHub Actions“ gewählt ist.
+
 ## Aufbau
 
 | Datei | Aufgabe |
@@ -51,7 +57,11 @@ Legt alle Programme und die Browser-Fassung (`dist/index.html`) in `dist/`.
 | `app/server.go` | Modell starten, Download-Fortschritt, Tempo-Messung, Fehlertexte |
 | `app/catalog.go` | Katalog von GitHub, Zwischenspeicher |
 | `app/discover.go` | Beliebte Modelle von Hugging Face |
+| `app/workspace.go` | Werkzeuge des eingebauten Agents: lesen, schreiben, ändern, suchen, Befehle; Rückgängig |
+| `app/pair.go` | Kopplung von Handy und anderen Geräten, PC-Suche im WLAN |
+| `app/android.go` | Android: DNS, Zertifikate, Handy-Chip |
 | `app/harness.go` | OpenCode installieren und im Projektordner starten |
+| `android/` | Android-App: Oberfläche und Hintergrund-Dienst |
 | `app/web/index.html` | Oberfläche, Schätzungen, Vergleich (läuft auch ohne Programm) |
 
 Schätzungen beruhen auf Speicherbandbreite und Rechenleistung. Sie sind Richtwerte, bis die erste Messung auf deinem Rechner da ist.

@@ -1,0 +1,145 @@
+name: Bauen und veröffentlichen
+
+# Ein Tag v* baut alles und legt ein Release an. Ein Push auf den Zweig „build-test“ baut nur.
+on:
+  push:
+    tags: ['v*']
+    branches: ['build-test']
+
+permissions:
+  contents: write
+
+jobs:
+  desktop:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-go@v5
+        with:
+          go-version: '1.24'
+      - name: Programme bauen
+        run: |
+          set -o pipefail
+          sh tools/build.sh 2>&1 | tee /tmp/build.log
+          cp dist/index.html dist/KI-Zentrale-Browser.html
+      - name: Fehler melden
+        if: failure()
+        run: |
+          msg=$(tail -n 40 /tmp/build.log | sed 's/%/%25/g' | awk '{printf "%s%%0A", $0}')
+          echo "::error title=Desktop-Build::${msg}"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: desktop
+          path: |
+            dist/KI-Zentrale*
+          if-no-files-found: error
+
+  android:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-go@v5
+        with:
+          go-version: '1.24'
+      - name: Backend für Android
+        run: |
+          set -o pipefail
+          cp catalog/models.json app/web/models.json
+          J=$GITHUB_WORKSPACE/android/app/src/main/jniLibs/arm64-v8a
+          mkdir -p "$J"
+          cd app && CGO_ENABLED=0 GOOS=android GOARCH=arm64 go build -trimpath -ldflags "-s -w" -o "$J/libkizentrale.so" . 2>&1 | tee /tmp/go.log
+      - name: llama.cpp für Android (offizielles Release)
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -eo pipefail
+          mkdir -p /tmp/llama && cd /tmp/llama
+          gh release download -R ggml-org/llama.cpp --pattern '*-bin-android-arm64.tar.gz' 2>&1 | tee /tmp/llama.log
+          tar xzf *.tar.gz
+          srv=$(find . -name llama-server -type f | head -1)
+          test -n "$srv" || { echo "llama-server fehlt im Paket" | tee -a /tmp/llama.log; exit 1; }
+          d=$(dirname "$srv")
+          J=$GITHUB_WORKSPACE/android/app/src/main/jniLibs/arm64-v8a
+          cp "$srv" "$J/libllamaserver.so"
+          find "$d" -maxdepth 1 -name 'lib*.so' -exec cp -L {} "$J/" \;
+          ls *.tar.gz | sed 's/-bin-android-arm64.tar.gz//' > /tmp/llama-version.txt
+          ls -la "$J" | tee -a /tmp/llama.log
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+      - uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: '8.14.3'
+      - name: APK bauen
+        run: |
+          set -o pipefail
+          V="${GITHUB_REF_NAME#v}"
+          case "$V" in [0-9]*) ;; *) V="1.0.0-test";; esac
+          export KIZ_VERSION="$V"
+          export KIZ_VERSION_CODE=$(( $(date +%s) / 60 - 29000000 ))
+          cd android && gradle assembleRelease --no-daemon --stacktrace 2>&1 | tee /tmp/gradle.log
+          cp app/build/outputs/apk/release/app-release.apk "$GITHUB_WORKSPACE/KI-Zentrale.apk"
+          ls -la "$GITHUB_WORKSPACE/KI-Zentrale.apk"
+      - name: Fehler melden
+        if: failure()
+        run: |
+          for f in /tmp/go.log /tmp/llama.log /tmp/gradle.log; do
+            [ -f "$f" ] || continue
+            msg=$(grep -E "error|Error|FAILED|What went wrong|cannot find|exception" "$f" | head -n 25 | sed 's/%/%25/g' | awk '{printf "%s%%0A", $0}')
+            [ -n "$msg" ] && echo "::error title=$(basename $f)::${msg}"
+            msg=$(tail -n 30 "$f" | sed 's/%/%25/g' | awk '{printf "%s%%0A", $0}')
+            echo "::error title=$(basename $f) Ende::${msg}"
+          done
+      - uses: actions/upload-artifact@v4
+        with:
+          name: android
+          path: KI-Zentrale.apk
+          if-no-files-found: error
+
+  release:
+    if: startsWith(github.ref, 'refs/tags/v')
+    needs: [desktop, android]
+    runs-on: ubuntu-24.04
+    env:
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          path: out
+          merge-multiple: true
+      - name: Release anlegen
+        run: |
+          ls -la out
+          if gh release view "$GITHUB_REF_NAME" >/dev/null 2>&1; then
+            gh release upload "$GITHUB_REF_NAME" out/* --clobber
+          else
+            gh release create "$GITHUB_REF_NAME" out/* --title "KI-Zentrale ${GITHUB_REF_NAME#v}" --notes-file tools/release-notes.md --latest
+          fi
+      - name: Fehler melden
+        if: failure()
+        run: echo "::error title=Release::Release konnte nicht angelegt werden"
+
+  pages:
+    if: startsWith(github.ref, 'refs/tags/v')
+    needs: [desktop]
+    runs-on: ubuntu-24.04
+    continue-on-error: true
+    permissions:
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: desktop
+          path: d
+      - name: Seite vorbereiten
+        run: mkdir -p site && cp d/KI-Zentrale-Browser.html site/index.html
+      - uses: actions/configure-pages@v5
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: site
+      - uses: actions/deploy-pages@v4

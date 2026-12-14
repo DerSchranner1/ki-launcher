@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">KI-Zentrale</string>
+    <string name="channel">KI-Zentrale läuft</string>
+    <string name="running">Modell und Oberfläche laufen auf diesem Handy</string>
+    <string name="stop">Beenden</string>
+</resources>

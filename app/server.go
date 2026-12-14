@@ -226,8 +226,11 @@ func (s *Server) run(gen int, req StartReq, plain bool) {
 	c := exec.Command(bin, args...)
 	c.Dir = filepath.Dir(bin)
 	c.Env = append(os.Environ(), "LLAMA_CACHE="+modelsDir)
-	if runtime.GOOS == "linux" {
+	if runtime.GOOS == "linux" || runtime.GOOS == "android" {
 		c.Env = append(c.Env, "LD_LIBRARY_PATH="+filepath.Dir(bin)+string(os.PathListSeparator)+os.Getenv("LD_LIBRARY_PATH"))
+	}
+	if certFile != "" {
+		c.Env = append(c.Env, "SSL_CERT_FILE="+certFile)
 	}
 	hideProc(c)
 	pr, pw := io.Pipe()

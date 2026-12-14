@@ -23,7 +23,8 @@ import (
 // Runtime verwaltet llama.cpp. Es wird die Vulkan-Fassung geladen (bzw. Metal auf dem Mac),
 // die mit Grafikkarten von NVIDIA, AMD und Intel läuft und sonst auf den Prozessor ausweicht.
 type Runtime struct {
-	dir string
+	dir   string
+	fixed string // fest mitgelieferte llama-server-Datei (Android-App)
 
 	mu         sync.Mutex
 	bin        string
@@ -111,8 +112,13 @@ func findServerBin(root string) string {
 	return unified
 }
 
+func (r *Runtime) SetFixed(p string) { r.fixed = p }
+
 // Bin liefert den Pfad zu llama-server (oder dem neuen „llama“), sonst eine Installation im PATH.
 func (r *Runtime) Bin() string {
+	if r.fixed != "" {
+		return r.fixed
+	}
 	r.mu.Lock()
 	b := r.bin
 	r.mu.Unlock()
@@ -126,6 +132,9 @@ func (r *Runtime) Bin() string {
 }
 
 func (r *Runtime) Status() map[string]any {
+	if r.fixed != "" {
+		return map[string]any{"installed": true, "version": "in der App enthalten"}
+	}
 	r.mu.Lock()
 	defer r.mu.Unlock()
 	inst := r.bin != ""
@@ -140,6 +149,9 @@ func (r *Runtime) Status() map[string]any {
 
 // CheckLatest fragt GitHub nach der neuesten llama.cpp-Fassung.
 func (r *Runtime) CheckLatest() error {
+	if r.fixed != "" {
+		return nil
+	}
 	cl := &http.Client{Timeout: 10 * time.Second}
 	req, _ := http.NewRequest("GET", "https://api.github.com/repos/ggml-org/llama.cpp/releases/latest", nil)
 	req.Header.Set("User-Agent", "KI-Zentrale/"+version)
@@ -219,6 +231,9 @@ func pickAsset(names []string, goos, goarch string) int {
 // Ensure sorgt dafür, dass llama.cpp da ist. Aktualisiert wird, wenn die installierte Fassung
 // älter als eine Woche ist oder das Modell eine neuere Fassung braucht.
 func (r *Runtime) Ensure(minBuild int, progress func(float64)) (string, error) {
+	if r.fixed != "" {
+		return r.fixed, nil
+	}
 	r.mu.Lock()
 	cur, curAt, latest := r.bin, r.verAt, r.latestTag
 	curNum := buildNum(r.ver)

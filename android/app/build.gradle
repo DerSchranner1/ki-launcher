@@ -1,0 +1,55 @@
+plugins {
+    id 'com.android.application'
+}
+
+android {
+    namespace 'de.derschranner.kizentrale'
+    compileSdk 35
+
+    defaultConfig {
+        applicationId 'de.derschranner.kizentrale'
+        minSdk 28
+        targetSdk 35
+        versionCode((System.getenv('KIZ_VERSION_CODE') ?: '1') as int)
+        versionName System.getenv('KIZ_VERSION') ?: '1.0.0'
+        ndk { abiFilters 'arm64-v8a' }
+    }
+
+    // Der Schlüssel liegt bewusst im Repo, damit jede neue Fassung sich über die alte installieren lässt.
+    // Er beweist deshalb keine Herkunft: nur die APK aus den GitHub-Releases installieren.
+    signingConfigs {
+        release {
+            storeFile file('kiz-release.p12')
+            storeType 'pkcs12'
+            storePassword 'kizentrale'
+            keyAlias 'kiz'
+            keyPassword 'kizentrale'
+        }
+    }
+
+    buildTypes {
+        release {
+            minifyEnabled false
+            signingConfig signingConfigs.release
+        }
+    }
+
+    // Backend und llama-server liegen als lib*.so in jniLibs. Sie werden beim Installieren ausgepackt
+    // und dürfen dort ausgeführt werden (im Datenordner der App verbietet Android das).
+    packaging {
+        jniLibs {
+            useLegacyPackaging true
+            keepDebugSymbols += ['**/*.so']
+        }
+    }
+
+    compileOptions {
+        sourceCompatibility JavaVersion.VERSION_17
+        targetCompatibility JavaVersion.VERSION_17
+    }
+
+    lint {
+        abortOnError false
+        checkReleaseBuilds false
+    }
+}

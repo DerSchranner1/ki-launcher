@@ -10,9 +10,10 @@ import (
 )
 
 type LocalModel struct {
-	Key    string  `json:"key"`
-	Name   string  `json:"name"`
-	SizeGB float64 `json:"sizeGB"`
+	Key    string   `json:"key"`
+	Name   string   `json:"name"`
+	SizeGB float64  `json:"sizeGB"`
+	Files  []string `json:"files"`
 }
 
 var flatRe = regexp.MustCompile(`(?i)^(.+?-gguf)_`)
@@ -39,15 +40,21 @@ func localKey(rel string) (key, name string) {
 func localModels(dir string) []LocalModel {
 	sizes := map[string]*LocalModel{}
 	filepath.Walk(dir, func(p string, fi os.FileInfo, err error) error {
-		if err != nil || !fi.Mode().IsRegular() {
+		if err != nil || fi.IsDir() {
 			return nil
 		}
 		rel, _ := filepath.Rel(dir, p)
 		k, n := localKey(rel)
 		if sizes[k] == nil {
-			sizes[k] = &LocalModel{Key: k, Name: n}
+			sizes[k] = &LocalModel{Key: k, Name: n, Files: []string{}}
 		}
-		sizes[k].SizeGB += float64(fi.Size()) / 1e9
+		// fertige Modelldateien (im Hugging-Face-Format sind das Verweise in snapshots/)
+		if strings.HasSuffix(strings.ToLower(fi.Name()), ".gguf") {
+			sizes[k].Files = append(sizes[k].Files, fi.Name())
+		}
+		if fi.Mode().IsRegular() {
+			sizes[k].SizeGB += float64(fi.Size()) / 1e9
+		}
 		return nil
 	})
 	out := []LocalModel{}

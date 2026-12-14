@@ -12,6 +12,9 @@ type State struct {
 	Snap     map[string]any   `json:"snap"`
 	LAN      bool             `json:"lan"`
 	LastDir  string           `json:"lastDir"`
+	Recent   []string         `json:"recent"`
+	PairCode string           `json:"pairCode"`
+	Tokens   []string         `json:"tokens"`
 }
 
 type Store struct {

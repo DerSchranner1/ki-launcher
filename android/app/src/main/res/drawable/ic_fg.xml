@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Chip: Rahmen mit Kern, wie das Symbol der Web-Oberfläche. Sichere Zone 66 von 108. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp" android:height="108dp"
+    android:viewportWidth="108" android:viewportHeight="108">
+    <path android:fillColor="#00000000" android:strokeColor="#FFFFFF" android:strokeWidth="5"
+        android:pathData="M42,33 L66,33 Q75,33 75,42 L75,66 Q75,75 66,75 L42,75 Q33,75 33,66 L33,42 Q33,33 42,33 Z" />
+    <path android:fillColor="#FFFFFF" android:pathData="M45,45 L63,45 L63,63 L45,63 Z" />
+    <path android:fillColor="#00000000" android:strokeColor="#FFFFFF" android:strokeWidth="3.5"
+        android:pathData="M44,33 L44,25 M54,33 L54,25 M64,33 L64,25 M44,75 L44,83 M54,75 L54,83 M64,75 L64,83 M33,44 L25,44 M33,54 L25,54 M33,64 L25,64 M75,44 L83,44 M75,54 L83,54 M75,64 L83,64" />
+</vector>

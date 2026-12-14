@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Die Oberfläche kommt per http vom eigenen Gerät (127.0.0.1) oder vom PC im Heimnetz. -->
+<network-security-config>
+    <base-config cleartextTrafficPermitted="true" />
+</network-security-config>
