@@ -17,6 +17,7 @@ jobs:
       - uses: actions/setup-go@v5
         with:
           go-version: '1.24'
+          cache: false
       - name: Programme bauen
         run: |
           set -o pipefail
@@ -41,6 +42,7 @@ jobs:
       - uses: actions/setup-go@v5
         with:
           go-version: '1.24'
+          cache: false
       - name: Backend für Android
         run: |
           set -o pipefail
@@ -54,7 +56,17 @@ jobs:
         run: |
           set -eo pipefail
           mkdir -p /tmp/llama && cd /tmp/llama
-          gh release download -R ggml-org/llama.cpp --pattern '*-bin-android-arm64.tar.gz' 2>&1 | tee /tmp/llama.log
+          # Neuestes Release mit Android-Paket nehmen (gerade veröffentlichte Releases sind manchmal noch unvollständig)
+          ok=""
+          for tag in $(gh release list -R ggml-org/llama.cpp --limit 20 --exclude-drafts --json tagName --jq '.[].tagName'); do
+            echo "Versuche $tag" | tee -a /tmp/llama.log
+            if gh release download "$tag" -R ggml-org/llama.cpp --pattern '*-bin-android-arm64.tar.gz' --clobber >>/tmp/llama.log 2>&1; then ok=$tag; break; fi
+          done
+          if [ -z "$ok" ]; then
+            echo "Kein Android-Paket gefunden. Dateien im neuesten Release:" | tee -a /tmp/llama.log
+            gh release view -R ggml-org/llama.cpp --json assets --jq '.assets[].name' | tee -a /tmp/llama.log
+            exit 1
+          fi
           tar xzf *.tar.gz
           srv=$(find . -name llama-server -type f | head -1)
           test -n "$srv" || { echo "llama-server fehlt im Paket" | tee -a /tmp/llama.log; exit 1; }
