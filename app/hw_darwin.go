@@ -46,6 +46,14 @@ func diskFree(path string) float64 {
 	return float64(s.Bavail) * float64(s.Bsize) / 1e9
 }
 
+func diskTotal(path string) float64 {
+	var s syscall.Statfs_t
+	if syscall.Statfs(path, &s) != nil {
+		return 0
+	}
+	return float64(s.Blocks) * float64(s.Bsize) / 1e9
+}
+
 func detectHW() HW {
 	var hw HW
 	hw.Detected = "macOS"

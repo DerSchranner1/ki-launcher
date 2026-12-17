@@ -7,14 +7,15 @@ import (
 )
 
 type State struct {
-	Settings map[string]any   `json:"settings"`
-	Calib    []map[string]any `json:"calib"`
-	Snap     map[string]any   `json:"snap"`
-	LAN      bool             `json:"lan"`
-	LastDir  string           `json:"lastDir"`
-	Recent   []string         `json:"recent"`
-	PairCode string           `json:"pairCode"`
-	Tokens   []string         `json:"tokens"`
+	Settings map[string]any      `json:"settings"`
+	Calib    []map[string]any    `json:"calib"`
+	Snap     map[string]any      `json:"snap"`
+	LAN      bool                `json:"lan"`
+	LastDir  string              `json:"lastDir"`
+	Recent   []string            `json:"recent"`
+	PairCode string              `json:"pairCode"`
+	Tokens   []string            `json:"tokens"`
+	Wiki     map[string]WikiMeta `json:"wiki,omitempty"`
 }
 
 type Store struct {
@@ -55,4 +56,15 @@ func (st *Store) Update(f func(*State)) {
 	if os.WriteFile(tmp, b, 0o644) == nil {
 		os.Rename(tmp, st.path)
 	}
+}
+
+// WikiMetas liefert eine Kopie der angefangenen Wikipedia-Downloads.
+func (st *Store) WikiMetas() map[string]WikiMeta {
+	st.mu.Lock()
+	defer st.mu.Unlock()
+	out := map[string]WikiMeta{}
+	for k, v := range st.s.Wiki {
+		out[k] = v
+	}
+	return out
 }

@@ -1,222 +1,1281 @@
 {
-  "version": "2026-12-12",
-  "indexName": "Artificial Analysis Intelligence Index v5",
-  "indexNote": "Skala von 0 bis ca. 70. Seit Version 5 (Oktober 2026) liegen kleine offene Modelle deutlich niedriger als in älteren Versionen.",
-  "tasks": [
-    { "id": "frage", "name": "Kurze Frage", "desc": "Erklärung oder Befehl, ohne Agent", "inTok": 800, "outTok": 600 },
-    { "id": "funktion", "name": "Funktion schreiben", "desc": "Eine Funktion mit Tests, ohne Agent", "inTok": 3000, "outTok": 2000 },
-    { "id": "bugfix", "name": "Bugfix mit Agent", "desc": "Agent liest das Projekt, findet und behebt einen Fehler", "inTok": 15000, "outTok": 3500 },
-    { "id": "feature", "name": "Feature mit Agent", "desc": "Neue Funktion über mehrere Dateien", "inTok": 60000, "outTok": 12000 },
-    { "id": "gross", "name": "Schwere Agenten-Aufgabe", "desc": "So schwer wie eine Aufgabe im Intelligenz-Index", "inTok": 100000, "outTok": null }
-  ],
-  "local": [
+ "version": "2026-12-17",
+ "indexName": "Artificial Analysis Intelligence Index v5",
+ "indexNote": "Skala von 0 bis ca. 70. Seit Version 5 (Oktober 2026) liegen kleine offene Modelle deutlich niedriger als in älteren Versionen.",
+ "tasks": [
+  {
+   "id": "frage",
+   "name": "Kurze Frage",
+   "desc": "Erklärung oder Befehl, ohne Agent",
+   "inTok": 800,
+   "outTok": 600
+  },
+  {
+   "id": "funktion",
+   "name": "Funktion schreiben",
+   "desc": "Eine Funktion mit Tests, ohne Agent",
+   "inTok": 3000,
+   "outTok": 2000
+  },
+  {
+   "id": "bugfix",
+   "name": "Bugfix mit Agent",
+   "desc": "Agent liest das Projekt, findet und behebt einen Fehler",
+   "inTok": 15000,
+   "outTok": 3500
+  },
+  {
+   "id": "feature",
+   "name": "Feature mit Agent",
+   "desc": "Neue Funktion über mehrere Dateien",
+   "inTok": 60000,
+   "outTok": 12000
+  },
+  {
+   "id": "gross",
+   "name": "Schwere Agenten-Aufgabe",
+   "desc": "So schwer wie eine Aufgabe im Intelligenz-Index",
+   "inTok": 100000,
+   "outTok": null
+  }
+ ],
+ "local": [
+  {
+   "id": "qwen4-35b-a3b",
+   "name": "Qwen4 35B-A3B",
+   "maker": "Alibaba",
+   "released": "2026-12-04",
+   "license": "Apache 2.0",
+   "arch": "moe",
+   "totalB": 35,
+   "activeB": 3,
+   "kvMBperK": 20,
+   "outFactor": 1.0,
+   "aaTokens": 205000,
+   "index": 25,
+   "indexEstimated": false,
+   "tags": [
+    "Coding",
+    "Agent",
+    "Bilder",
+    "Denken"
+   ],
+   "summary": "Das schlauste Modell unter 150 Mrd. Parametern. Kleine Fixes, Tests und Skripte gut, große Umbauten eher nicht.",
+   "note": "Die große N-Gram-Tabelle wird mit heruntergeladen, bleibt aber auf der SSD und wird nur bei Bedarf gelesen. Sie zählt beim Download, nicht beim RAM.",
+   "source": "https://huggingface.co/unsloth/Qwen4-35B-A3B-GGUF",
+   "quants": [
     {
-      "id": "qwen4-35b-a3b", "name": "Qwen4 35B-A3B", "maker": "Alibaba", "released": "2026-12-04", "license": "Apache 2.0",
-      "arch": "moe", "totalB": 35, "activeB": 3, "kvMBperK": 20, "outFactor": 1.0, "aaTokens": 205000,
-      "index": 25, "indexEstimated": false,
-      "tags": ["Coding", "Agent", "Bilder", "Denken"],
-      "summary": "Das schlauste Modell unter 150 Mrd. Parametern. Kleine Fixes, Tests und Skripte gut, große Umbauten eher nicht.",
-      "note": "Die große N-Gram-Tabelle wird mit heruntergeladen, bleibt aber auf der SSD und wird nur bei Bedarf gelesen. Sie zählt beim Download, nicht beim RAM.",
-      "source": "https://huggingface.co/unsloth/Qwen4-35B-A3B-GGUF",
-      "quants": [
-        { "tag": "UD-IQ2_XXS", "repo": "unsloth/Qwen4-35B-A3B-GGUF", "bpw": 2.4, "ramGB": 11, "diskGB": 22.5, "hint": "für 12 GB" },
-        { "tag": "UD-Q3_K_XL", "repo": "unsloth/Qwen4-35B-A3B-GGUF", "bpw": 3.6, "ramGB": 16.5, "diskGB": 28, "hint": "für 16 GB" },
-        { "tag": "UD-IQ4_XS", "repo": "unsloth/Qwen4-35B-A3B-GGUF", "bpw": 4.25, "ramGB": 20.5, "diskGB": 32, "hint": "für 24 GB" },
-        { "tag": "UD-Q4_K_XL", "repo": "unsloth/Qwen4-35B-A3B-GGUF", "bpw": 4.8, "ramGB": 24.7, "diskGB": 36.2, "hint": "für 32 GB" },
-        { "tag": "UD-Q6_K_XL", "repo": "unsloth/Qwen4-35B-A3B-GGUF", "bpw": 6.6, "ramGB": 30.5, "diskGB": 52.2, "hint": "für 48 GB" }
-      ]
+     "tag": "UD-IQ2_XXS",
+     "repo": "unsloth/Qwen4-35B-A3B-GGUF",
+     "bpw": 2.4,
+     "ramGB": 11,
+     "diskGB": 22.5,
+     "hint": "für 12 GB"
     },
     {
-      "id": "qwen38-flash-next", "name": "Qwen3.8 Flash-Next", "maker": "Alibaba", "released": "2026-11", "license": "Qwen Community",
-      "arch": "moe", "totalB": 125, "activeB": 6, "kvMBperK": 30, "outFactor": 1.2, "aaTokens": 183000,
-      "index": 28, "indexEstimated": false,
-      "tags": ["Coding", "Agent", "Bilder", "Denken"],
-      "summary": "Etwas schlauer als Qwen4 35B, braucht aber 64 GB oder mehr. Für Mini-PCs mit 128 GB oder große Macs.",
-      "note": "125 Mrd. Parameter plus 51 Mrd. N-Gram-Tabelle (bleibt auf der SSD). Größen sind gerundet.",
-      "source": "https://huggingface.co/unsloth/Qwen3.8-Flash-Next-GGUF",
-      "quants": [
-        { "tag": "UD-Q2_K_XL", "repo": "unsloth/Qwen3.8-Flash-Next-GGUF", "bpw": 2.9, "ramGB": 46, "diskGB": 80, "hint": "für 64 GB", "approx": true },
-        { "tag": "UD-Q4_K_XL", "repo": "unsloth/Qwen3.8-Flash-Next-GGUF", "bpw": 4.8, "ramGB": 76, "diskGB": 120, "hint": "für 96–128 GB", "approx": true }
-      ]
+     "tag": "UD-Q3_K_XL",
+     "repo": "unsloth/Qwen4-35B-A3B-GGUF",
+     "bpw": 3.6,
+     "ramGB": 16.5,
+     "diskGB": 28,
+     "hint": "für 16 GB"
     },
     {
-      "id": "qwen38-27b", "name": "Qwen3.8 27B", "maker": "Alibaba", "released": "2026", "license": "Apache 2.0",
-      "arch": "dense", "totalB": 27, "activeB": 27, "kvMBperK": 32, "outFactor": 2.5, "aaTokens": 220000,
-      "index": 20, "indexEstimated": false,
-      "tags": ["Coding", "Denken"],
-      "summary": "Gründlich, aber denkt sehr lange. Braucht eine starke Grafikkarte, auf dem Prozessor sehr langsam.",
-      "note": "Dichtes Modell: Für jedes Wort werden alle 27 Mrd. Parameter gelesen.",
-      "source": "https://huggingface.co/unsloth/Qwen3.8-27B-GGUF",
-      "quants": [
-        { "tag": "UD-Q3_K_XL", "repo": "unsloth/Qwen3.8-27B-GGUF", "bpw": 3.9, "ramGB": 13.5, "diskGB": 13.5, "hint": "für 16 GB" },
-        { "tag": "UD-Q4_K_M", "repo": "unsloth/Qwen3.8-27B-GGUF", "bpw": 4.8, "ramGB": 16.5, "diskGB": 16.5, "hint": "für 24 GB" },
-        { "tag": "Q6_K", "repo": "unsloth/Qwen3.8-27B-GGUF", "bpw": 6.3, "ramGB": 21.3, "diskGB": 21.3, "hint": "für 32 GB" }
-      ]
+     "tag": "UD-IQ4_XS",
+     "repo": "unsloth/Qwen4-35B-A3B-GGUF",
+     "bpw": 4.25,
+     "ramGB": 20.5,
+     "diskGB": 32,
+     "hint": "für 24 GB"
     },
     {
-      "id": "inkling-2-mini", "name": "Inkling 2 Mini", "maker": "Thinking Machines", "released": "2026-11-20", "license": "Apache 2.0",
-      "arch": "moe", "totalB": 26.4, "activeB": 10.8, "kvMBperK": 25, "outFactor": 1.5, "aaTokens": 180000, "minBuild": 12600,
-      "index": 20, "indexEstimated": false,
-      "tags": ["Coding", "Agent", "Bilder"],
-      "summary": "Neuer Looped Transformer mit 5,4 Mrd. aktiven Parametern, die mehrfach durchlaufen werden. Im Alltag eher langsam.",
-      "note": "Braucht ein aktuelles llama.cpp. Für die Tempo-Schätzung zählen die Schleifen doppelt.",
-      "source": "https://huggingface.co/ggml-org/Inkling-2-Mini-GGUF",
-      "quants": [
-        { "tag": "IQ4_NL", "repo": "ggml-org/Inkling-2-Mini-GGUF", "bpw": 5.3, "ramGB": 17.6, "diskGB": 17.6, "hint": "für 24 GB" },
-        { "tag": "Q8_0", "repo": "ggml-org/Inkling-2-Mini-GGUF", "bpw": 8.4, "ramGB": 27.8, "diskGB": 27.8, "hint": "für 32 GB" }
-      ]
+     "tag": "UD-Q4_K_XL",
+     "repo": "unsloth/Qwen4-35B-A3B-GGUF",
+     "bpw": 4.8,
+     "ramGB": 24.7,
+     "diskGB": 36.2,
+     "hint": "für 32 GB"
     },
     {
-      "id": "gemma4-26b-a4b", "name": "Gemma 4 26B-A4B", "maker": "Google", "released": "2026-04", "license": "Gemma",
-      "arch": "moe", "totalB": 26, "activeB": 3.8, "kvMBperK": 40, "outFactor": 1.2, "aaTokens": 150000,
-      "index": 4, "indexEstimated": false,
-      "tags": ["Schnell", "Bilder"],
-      "summary": "Flott und versteht Bilder, für Coding-Agenten aber schwach.",
-      "note": "",
-      "source": "https://huggingface.co/unsloth/gemma-4-26B-A4B-it-GGUF",
-      "quants": [
-        { "tag": "UD-Q4_K_M", "repo": "unsloth/gemma-4-26B-A4B-it-GGUF", "bpw": 4.9, "ramGB": 16, "diskGB": 16.5, "hint": "für 24 GB" }
-      ]
-    },
-    {
-      "id": "gpt-oss-20b", "name": "gpt-oss 20B", "maker": "OpenAI", "released": "2025-08", "license": "Apache 2.0",
-      "arch": "moe", "totalB": 21, "activeB": 3.6, "kvMBperK": 25, "outFactor": 1.0, "aaTokens": 120000,
-      "index": 2, "indexEstimated": true,
-      "tags": ["Schnell"],
-      "summary": "Sehr schnell und sparsam. Gut für kurze Fragen und Shell-Befehle, für Agenten zu schwach.",
-      "note": "Im Index v5 nicht bewertet. Geschätzt unter gpt-oss 120B, das 4 Punkte hat.",
-      "source": "https://huggingface.co/ggml-org/gpt-oss-20b-GGUF",
-      "quants": [
-        { "tag": "", "label": "MXFP4", "repo": "ggml-org/gpt-oss-20b-GGUF", "bpw": 4.6, "ramGB": 12.1, "diskGB": 12.1, "hint": "für 16 GB" }
-      ]
-    },
-    {
-      "id": "qwen35-9b", "name": "Qwen3.5 9B", "maker": "Alibaba", "released": "2026-03", "license": "Apache 2.0",
-      "arch": "dense", "totalB": 9.7, "activeB": 9.7, "kvMBperK": 30, "outFactor": 1.3, "aaTokens": 150000,
-      "index": 4, "indexEstimated": true,
-      "tags": ["Schnell", "Bilder"],
-      "summary": "Passt in 8 GB Grafikspeicher. Für einfache Funktionen und Erklärungen.",
-      "note": "Im Index v5 nicht bewertet. Geschätzt auf dem Niveau von Gemma 4 26B (4), das in v4 gleichauf lag.",
-      "source": "https://huggingface.co/unsloth/Qwen3.5-9B-GGUF",
-      "quants": [
-        { "tag": "UD-Q4_K_XL", "repo": "unsloth/Qwen3.5-9B-GGUF", "bpw": 5.4, "ramGB": 6.6, "diskGB": 6.6, "hint": "für 8 GB" }
-      ]
-    },
-    {
-      "id": "qwen35-4b", "name": "Qwen3.5 4B", "maker": "Alibaba", "released": "2026-03", "license": "Apache 2.0",
-      "arch": "dense", "totalB": 4, "activeB": 4, "kvMBperK": 20, "outFactor": 1.3, "aaTokens": 150000,
-      "index": 2, "indexEstimated": true,
-      "tags": ["Schnell"],
-      "summary": "Für schwache Rechner und Laptops ohne viel RAM. Chat ja, Agent nein.",
-      "note": "Im Index v5 nicht bewertet, geschätzt.",
-      "source": "https://huggingface.co/unsloth/Qwen3.5-4B-GGUF",
-      "quants": [
-        { "tag": "UD-Q4_K_XL", "repo": "unsloth/Qwen3.5-4B-GGUF", "bpw": 5.4, "ramGB": 2.9, "diskGB": 2.9, "hint": "für 4 GB", "approx": true }
-      ]
+     "tag": "UD-Q6_K_XL",
+     "repo": "unsloth/Qwen4-35B-A3B-GGUF",
+     "bpw": 6.6,
+     "ramGB": 30.5,
+     "diskGB": 52.2,
+     "hint": "für 48 GB"
     }
-  ],
-  "cloud": [
-    { "id": "fable52-max", "name": "Claude Fable 5.2", "maker": "Anthropic", "effort": "max", "index": 65, "tps": 145, "ttft": 20, "outF": 3.0, "aaMin": 44, "aaCost": 26.54 },
-    { "id": "fable52-high", "name": "Claude Fable 5.2", "maker": "Anthropic", "effort": "high", "index": 62, "tps": 145, "ttft": 15, "outF": 1.98, "aaMin": 17, "aaCost": 9.08, "bugfixSec": 64 },
-    { "id": "gpt62-astra", "name": "GPT-6.2 Astra", "maker": "OpenAI", "effort": "max", "index": 62, "tps": 70, "ttft": 15, "outF": 2.5, "est": true },
-    { "id": "gemini4-carbon", "name": "Gemini 4 Carbon", "maker": "Google", "effort": "high", "index": 60, "tps": 120, "ttft": 10, "outF": 2.0, "est": true },
-    { "id": "opus55-max", "name": "Claude Opus 5.5", "maker": "Anthropic", "effort": "max", "index": 59, "tps": 175, "ttft": 20, "outF": 4.5, "aaMin": 25.1, "aaCost": 10.04 },
-    { "id": "gpt62-sol-max", "name": "GPT-6.2 Sol", "maker": "OpenAI", "effort": "max", "index": 57, "tps": 65, "ttft": 12, "outF": 2.5, "aaMin": 11.5, "aaCost": 1.01, "est": true },
-    { "id": "gpt62-sol-medium", "name": "GPT-6.2 Sol", "maker": "OpenAI", "effort": "medium", "index": 52, "tps": 65, "ttft": 4, "outF": 1.0, "est": true },
-    { "id": "opus55-medium", "name": "Claude Opus 5.5", "maker": "Anthropic", "effort": "medium", "index": 51, "tps": 175, "ttft": 10, "outF": 0.97, "aaMin": 5.6, "aaCost": 1.34, "bugfixSec": 29 },
-    { "id": "kimi-k31-pro", "name": "Kimi K3.1 Pro", "maker": "Moonshot", "effort": "", "index": 46, "tps": 40, "ttft": 10, "outF": 1.5, "open": true, "est": true, "note": "Offene Gewichte, aber 2,8 Billionen Parameter: läuft nur im Rechenzentrum." },
-    { "id": "haiku55-max", "name": "Claude Haiku 5.5", "maker": "Anthropic", "effort": "max", "index": 36, "tps": 250, "ttft": 3, "outF": 1.5, "est": true },
-    { "id": "sonnet55-medium", "name": "Claude Sonnet 5.5", "maker": "Anthropic", "effort": "medium", "index": null, "tps": 210, "ttft": 5, "outF": 0.44, "bugfixSec": 13 }
-  ],
-  "gpus": [
-    { "k": ["rtx pro 6000"], "bw": 1792, "tf": 110, "eff": 0.72 },
-    { "k": ["5090"], "bw": 1792, "tf": 100, "eff": 0.72 },
-    { "k": ["5080"], "bw": 960, "tf": 56, "eff": 0.72 },
-    { "k": ["5070 ti"], "bw": 896, "tf": 44, "eff": 0.72 },
-    { "k": ["5070"], "bw": 672, "tf": 31, "eff": 0.72 },
-    { "k": ["5060 ti"], "bw": 448, "tf": 24, "eff": 0.7 },
-    { "k": ["5060"], "bw": 448, "tf": 19, "eff": 0.7 },
-    { "k": ["5050"], "bw": 320, "tf": 12, "eff": 0.7 },
-    { "k": ["4090"], "bw": 1008, "tf": 82, "eff": 0.72 },
-    { "k": ["4080"], "bw": 717, "tf": 49, "eff": 0.72 },
-    { "k": ["4070 ti"], "bw": 504, "tf": 40, "eff": 0.7 },
-    { "k": ["4070"], "bw": 504, "tf": 29, "eff": 0.7 },
-    { "k": ["4060 ti"], "bw": 288, "tf": 22, "eff": 0.7 },
-    { "k": ["4060"], "bw": 272, "tf": 15, "eff": 0.7 },
-    { "k": ["3090"], "bw": 936, "tf": 36, "eff": 0.7 },
-    { "k": ["3080 ti"], "bw": 912, "tf": 34, "eff": 0.7 },
-    { "k": ["3080"], "bw": 760, "tf": 30, "eff": 0.7 },
-    { "k": ["3070 ti"], "bw": 608, "tf": 22, "eff": 0.7 },
-    { "k": ["3070"], "bw": 448, "tf": 20, "eff": 0.7 },
-    { "k": ["3060 ti"], "bw": 448, "tf": 16, "eff": 0.7 },
-    { "k": ["3060"], "bw": 360, "tf": 13, "eff": 0.7 },
-    { "k": ["3050"], "bw": 224, "tf": 9, "eff": 0.65 },
-    { "k": ["2080 ti"], "bw": 616, "tf": 14, "eff": 0.65 },
-    { "k": ["2080"], "bw": 448, "tf": 10, "eff": 0.65 },
-    { "k": ["2070"], "bw": 448, "tf": 8, "eff": 0.65 },
-    { "k": ["2060"], "bw": 336, "tf": 6.5, "eff": 0.65 },
-    { "k": ["1660"], "bw": 192, "tf": 2.5, "eff": 0.6 },
-    { "k": ["1080 ti"], "bw": 484, "tf": 3.5, "eff": 0.6 },
-    { "k": ["1080"], "bw": 320, "tf": 2.7, "eff": 0.6 },
-    { "k": ["1070"], "bw": 256, "tf": 2, "eff": 0.6 },
-    { "k": ["1060"], "bw": 192, "tf": 1.3, "eff": 0.6 },
-    { "k": ["gb10", "dgx spark"], "bw": 273, "tf": 60, "eff": 0.7, "unified": true },
-    { "k": ["9070 xt"], "bw": 640, "tf": 40, "eff": 0.62 },
-    { "k": ["9070"], "bw": 640, "tf": 36, "eff": 0.62 },
-    { "k": ["9060 xt"], "bw": 320, "tf": 20, "eff": 0.62 },
-    { "k": ["7900 xtx"], "bw": 960, "tf": 30, "eff": 0.62 },
-    { "k": ["7900 xt"], "bw": 800, "tf": 26, "eff": 0.62 },
-    { "k": ["7900 gre"], "bw": 576, "tf": 23, "eff": 0.62 },
-    { "k": ["7800 xt"], "bw": 624, "tf": 18, "eff": 0.62 },
-    { "k": ["7700 xt"], "bw": 432, "tf": 14, "eff": 0.62 },
-    { "k": ["7600"], "bw": 288, "tf": 10, "eff": 0.6 },
-    { "k": ["6950 xt", "6900 xt"], "bw": 576, "tf": 12, "eff": 0.58 },
-    { "k": ["6800 xt", "6800"], "bw": 512, "tf": 10, "eff": 0.58 },
-    { "k": ["6750 xt", "6700 xt"], "bw": 384, "tf": 7, "eff": 0.55 },
-    { "k": ["6650 xt", "6600 xt", "6600"], "bw": 256, "tf": 4.5, "eff": 0.55 },
-    { "k": ["5700 xt", "5700"], "bw": 448, "tf": 4, "eff": 0.5 },
-    { "k": ["vega 64", "vega 56"], "bw": 484, "tf": 3, "eff": 0.45 },
-    { "k": ["rx 590", "rx 580", "rx 570", "rx 480", "rx 470"], "bw": 256, "tf": 1.3, "eff": 0.45 },
-    { "k": ["8060s", "ai max"], "bw": 256, "tf": 15, "eff": 0.65, "unified": true },
-    { "k": ["890m"], "bw": 120, "tf": 4, "eff": 0.55, "unified": true },
-    { "k": ["880m", "780m", "760m"], "bw": 90, "tf": 2.5, "eff": 0.5, "unified": true },
-    { "k": ["radeon(tm) graphics", "radeon graphics", "vega 8", "vega 7"], "bw": 60, "tf": 1, "eff": 0.45, "unified": true },
-    { "k": ["arc b580"], "bw": 456, "tf": 14, "eff": 0.55 },
-    { "k": ["arc b570"], "bw": 380, "tf": 12, "eff": 0.55 },
-    { "k": ["arc a770"], "bw": 560, "tf": 12, "eff": 0.5 },
-    { "k": ["arc a750"], "bw": 512, "tf": 10, "eff": 0.5 },
-    { "k": ["arc a580"], "bw": 512, "tf": 8, "eff": 0.5 },
-    { "k": ["arc a380"], "bw": 186, "tf": 3, "eff": 0.5 },
-    { "k": ["arc b390", "arc b370"], "bw": 150, "tf": 6, "eff": 0.55, "unified": true },
-    { "k": ["arc 140v", "arc 130v"], "bw": 136, "tf": 3.5, "eff": 0.55, "unified": true },
-    { "k": ["arc(tm) graphics", "arc graphics"], "bw": 100, "tf": 2.2, "eff": 0.5, "unified": true },
-    { "k": ["iris xe", "iris(r) xe"], "bw": 76, "tf": 0.9, "eff": 0.35, "unified": true },
-    { "k": ["uhd"], "bw": 50, "tf": 0.4, "eff": 0.32, "unified": true },
-    { "k": ["m5 ultra"], "bw": 1228, "tf": 50, "eff": 0.75, "unified": true },
-    { "k": ["m5 max"], "bw": 614, "tf": 25, "eff": 0.75, "unified": true },
-    { "k": ["m5 pro"], "bw": 307, "tf": 12, "eff": 0.75, "unified": true },
-    { "k": ["m5"], "bw": 153, "tf": 6, "eff": 0.75, "unified": true },
-    { "k": ["m4 max"], "bw": 546, "tf": 15, "eff": 0.75, "unified": true },
-    { "k": ["m4 pro"], "bw": 273, "tf": 7, "eff": 0.75, "unified": true },
-    { "k": ["m4"], "bw": 120, "tf": 3.5, "eff": 0.75, "unified": true },
-    { "k": ["m3 ultra"], "bw": 819, "tf": 24, "eff": 0.75, "unified": true },
-    { "k": ["m3 max"], "bw": 400, "tf": 12, "eff": 0.75, "unified": true },
-    { "k": ["m3 pro"], "bw": 150, "tf": 5, "eff": 0.75, "unified": true },
-    { "k": ["m3"], "bw": 100, "tf": 3, "eff": 0.75, "unified": true },
-    { "k": ["m2 ultra"], "bw": 800, "tf": 20, "eff": 0.75, "unified": true },
-    { "k": ["m2 max"], "bw": 400, "tf": 10, "eff": 0.75, "unified": true },
-    { "k": ["m2 pro"], "bw": 200, "tf": 5, "eff": 0.75, "unified": true },
-    { "k": ["m2"], "bw": 100, "tf": 2.5, "eff": 0.75, "unified": true },
-    { "k": ["m1 ultra"], "bw": 800, "tf": 16, "eff": 0.75, "unified": true },
-    { "k": ["m1 max"], "bw": 400, "tf": 8, "eff": 0.75, "unified": true },
-    { "k": ["m1 pro"], "bw": 200, "tf": 4, "eff": 0.75, "unified": true },
-    { "k": ["m1"], "bw": 68, "tf": 2, "eff": 0.75, "unified": true }
-  ],
-  "sources": [
-    { "name": "Artificial Analysis: Intelligence Index v5", "url": "https://artificialanalysis.ai/" },
-    { "name": "Qwen4 35B-A3B: 25 Punkte, Vergleich mit Inkling 2 Mini und Qwen3.8 27B", "url": "https://x.com/ArtificialAnlys/status/2128682939198374000" },
-    { "name": "Qwen4-Speichergrößen je Quantisierung", "url": "https://llmhardware.io/guides/qwen-4-hardware-requirements" },
-    { "name": "Cloud-Zeiten für kleine Coding-Aufgaben (OpenRouter-Messung)", "url": "https://computingforgeeks.com/claude-fable-5-2-released-features-benchmarks/" },
-    { "name": "GPT-6.2 Sol und Astra", "url": "https://artificialanalysis.ai/articles/openai-has-the-2-model-in-the-intelligence-index-with-the-release-of-gpt-6-2-astra-and-gpt-6-2-sol" }
-  ]
+   ]
+  },
+  {
+   "id": "qwen38-flash-next",
+   "name": "Qwen3.8 Flash-Next",
+   "maker": "Alibaba",
+   "released": "2026-11",
+   "license": "Qwen Community",
+   "arch": "moe",
+   "totalB": 125,
+   "activeB": 6,
+   "kvMBperK": 30,
+   "outFactor": 1.2,
+   "aaTokens": 183000,
+   "index": 28,
+   "indexEstimated": false,
+   "tags": [
+    "Coding",
+    "Agent",
+    "Bilder",
+    "Denken"
+   ],
+   "summary": "Etwas schlauer als Qwen4 35B, braucht aber 64 GB oder mehr. Für Mini-PCs mit 128 GB oder große Macs.",
+   "note": "125 Mrd. Parameter plus 51 Mrd. N-Gram-Tabelle (bleibt auf der SSD). Größen sind gerundet.",
+   "source": "https://huggingface.co/unsloth/Qwen3.8-Flash-Next-GGUF",
+   "quants": [
+    {
+     "tag": "UD-Q2_K_XL",
+     "repo": "unsloth/Qwen3.8-Flash-Next-GGUF",
+     "bpw": 2.9,
+     "ramGB": 46,
+     "diskGB": 80,
+     "hint": "für 64 GB",
+     "approx": true
+    },
+    {
+     "tag": "UD-Q4_K_XL",
+     "repo": "unsloth/Qwen3.8-Flash-Next-GGUF",
+     "bpw": 4.8,
+     "ramGB": 76,
+     "diskGB": 120,
+     "hint": "für 96–128 GB",
+     "approx": true
+    }
+   ]
+  },
+  {
+   "id": "qwen38-27b",
+   "name": "Qwen3.8 27B",
+   "maker": "Alibaba",
+   "released": "2026",
+   "license": "Apache 2.0",
+   "arch": "dense",
+   "totalB": 27,
+   "activeB": 27,
+   "kvMBperK": 32,
+   "outFactor": 2.5,
+   "aaTokens": 220000,
+   "index": 20,
+   "indexEstimated": false,
+   "tags": [
+    "Coding",
+    "Denken"
+   ],
+   "summary": "Gründlich, aber denkt sehr lange. Braucht eine starke Grafikkarte, auf dem Prozessor sehr langsam.",
+   "note": "Dichtes Modell: Für jedes Wort werden alle 27 Mrd. Parameter gelesen.",
+   "source": "https://huggingface.co/unsloth/Qwen3.8-27B-GGUF",
+   "quants": [
+    {
+     "tag": "UD-Q3_K_XL",
+     "repo": "unsloth/Qwen3.8-27B-GGUF",
+     "bpw": 3.9,
+     "ramGB": 13.5,
+     "diskGB": 13.5,
+     "hint": "für 16 GB"
+    },
+    {
+     "tag": "UD-Q4_K_M",
+     "repo": "unsloth/Qwen3.8-27B-GGUF",
+     "bpw": 4.8,
+     "ramGB": 16.5,
+     "diskGB": 16.5,
+     "hint": "für 24 GB"
+    },
+    {
+     "tag": "Q6_K",
+     "repo": "unsloth/Qwen3.8-27B-GGUF",
+     "bpw": 6.3,
+     "ramGB": 21.3,
+     "diskGB": 21.3,
+     "hint": "für 32 GB"
+    }
+   ]
+  },
+  {
+   "id": "inkling-2-mini",
+   "name": "Inkling 2 Mini",
+   "maker": "Thinking Machines",
+   "released": "2026-11-20",
+   "license": "Apache 2.0",
+   "arch": "moe",
+   "totalB": 26.4,
+   "activeB": 10.8,
+   "kvMBperK": 25,
+   "outFactor": 1.5,
+   "aaTokens": 180000,
+   "minBuild": 12600,
+   "index": 20,
+   "indexEstimated": false,
+   "tags": [
+    "Coding",
+    "Agent",
+    "Bilder"
+   ],
+   "summary": "Neuer Looped Transformer mit 5,4 Mrd. aktiven Parametern, die mehrfach durchlaufen werden. Im Alltag eher langsam.",
+   "note": "Braucht ein aktuelles llama.cpp. Für die Tempo-Schätzung zählen die Schleifen doppelt.",
+   "source": "https://huggingface.co/ggml-org/Inkling-2-Mini-GGUF",
+   "quants": [
+    {
+     "tag": "IQ4_NL",
+     "repo": "ggml-org/Inkling-2-Mini-GGUF",
+     "bpw": 5.3,
+     "ramGB": 17.6,
+     "diskGB": 17.6,
+     "hint": "für 24 GB"
+    },
+    {
+     "tag": "Q8_0",
+     "repo": "ggml-org/Inkling-2-Mini-GGUF",
+     "bpw": 8.4,
+     "ramGB": 27.8,
+     "diskGB": 27.8,
+     "hint": "für 32 GB"
+    }
+   ]
+  },
+  {
+   "id": "gemma4-26b-a4b",
+   "name": "Gemma 4 26B-A4B",
+   "maker": "Google",
+   "released": "2026-04",
+   "license": "Gemma",
+   "arch": "moe",
+   "totalB": 26,
+   "activeB": 3.8,
+   "kvMBperK": 40,
+   "outFactor": 1.2,
+   "aaTokens": 150000,
+   "index": 4,
+   "indexEstimated": false,
+   "tags": [
+    "Schnell",
+    "Bilder"
+   ],
+   "summary": "Flott und versteht Bilder, für Coding-Agenten aber schwach.",
+   "note": "",
+   "source": "https://huggingface.co/unsloth/gemma-4-26B-A4B-it-GGUF",
+   "quants": [
+    {
+     "tag": "UD-Q4_K_M",
+     "repo": "unsloth/gemma-4-26B-A4B-it-GGUF",
+     "bpw": 4.9,
+     "ramGB": 16,
+     "diskGB": 16.5,
+     "hint": "für 24 GB"
+    }
+   ]
+  },
+  {
+   "id": "gpt-oss-20b",
+   "name": "gpt-oss 20B",
+   "maker": "OpenAI",
+   "released": "2025-08",
+   "license": "Apache 2.0",
+   "arch": "moe",
+   "totalB": 21,
+   "activeB": 3.6,
+   "kvMBperK": 25,
+   "outFactor": 1.0,
+   "aaTokens": 120000,
+   "index": 2,
+   "indexEstimated": true,
+   "tags": [
+    "Schnell"
+   ],
+   "summary": "Sehr schnell und sparsam. Gut für kurze Fragen und Shell-Befehle, für Agenten zu schwach.",
+   "note": "Im Index v5 nicht bewertet. Geschätzt unter gpt-oss 120B, das 4 Punkte hat.",
+   "source": "https://huggingface.co/ggml-org/gpt-oss-20b-GGUF",
+   "quants": [
+    {
+     "tag": "",
+     "label": "MXFP4",
+     "repo": "ggml-org/gpt-oss-20b-GGUF",
+     "bpw": 4.6,
+     "ramGB": 12.1,
+     "diskGB": 12.1,
+     "hint": "für 16 GB"
+    }
+   ]
+  },
+  {
+   "id": "qwen35-9b",
+   "name": "Qwen3.5 9B",
+   "maker": "Alibaba",
+   "released": "2026-03",
+   "license": "Apache 2.0",
+   "arch": "dense",
+   "totalB": 9.7,
+   "activeB": 9.7,
+   "kvMBperK": 30,
+   "outFactor": 1.3,
+   "aaTokens": 150000,
+   "index": 4,
+   "indexEstimated": true,
+   "tags": [
+    "Schnell",
+    "Bilder"
+   ],
+   "summary": "Passt in 8 GB Grafikspeicher. Für einfache Funktionen und Erklärungen.",
+   "note": "Im Index v5 nicht bewertet. Geschätzt auf dem Niveau von Gemma 4 26B (4), das in v4 gleichauf lag.",
+   "source": "https://huggingface.co/unsloth/Qwen3.5-9B-GGUF",
+   "quants": [
+    {
+     "tag": "UD-Q4_K_XL",
+     "repo": "unsloth/Qwen3.5-9B-GGUF",
+     "bpw": 5.4,
+     "ramGB": 6.6,
+     "diskGB": 6.6,
+     "hint": "für 8 GB"
+    }
+   ]
+  },
+  {
+   "id": "qwen35-4b",
+   "name": "Qwen3.5 4B",
+   "maker": "Alibaba",
+   "released": "2026-03",
+   "license": "Apache 2.0",
+   "arch": "dense",
+   "totalB": 4,
+   "activeB": 4,
+   "kvMBperK": 20,
+   "outFactor": 1.3,
+   "aaTokens": 150000,
+   "index": 2,
+   "indexEstimated": true,
+   "tags": [
+    "Schnell"
+   ],
+   "summary": "Für schwache Rechner und Laptops ohne viel RAM. Chat ja, Agent nein.",
+   "note": "Im Index v5 nicht bewertet, geschätzt.",
+   "source": "https://huggingface.co/unsloth/Qwen3.5-4B-GGUF",
+   "quants": [
+    {
+     "tag": "UD-Q4_K_XL",
+     "repo": "unsloth/Qwen3.5-4B-GGUF",
+     "bpw": 5.4,
+     "ramGB": 2.9,
+     "diskGB": 2.9,
+     "hint": "für 4 GB",
+     "approx": true
+    }
+   ]
+  }
+ ],
+ "cloud": [
+  {
+   "id": "fable52-max",
+   "name": "Claude Fable 5.2",
+   "maker": "Anthropic",
+   "effort": "max",
+   "index": 65,
+   "tps": 145,
+   "ttft": 20,
+   "outF": 3.0,
+   "aaMin": 44,
+   "aaCost": 26.54
+  },
+  {
+   "id": "fable52-high",
+   "name": "Claude Fable 5.2",
+   "maker": "Anthropic",
+   "effort": "high",
+   "index": 62,
+   "tps": 145,
+   "ttft": 15,
+   "outF": 1.98,
+   "aaMin": 17,
+   "aaCost": 9.08,
+   "bugfixSec": 64
+  },
+  {
+   "id": "gpt62-astra",
+   "name": "GPT-6.2 Astra",
+   "maker": "OpenAI",
+   "effort": "max",
+   "index": 62,
+   "tps": 70,
+   "ttft": 15,
+   "outF": 2.5,
+   "est": true
+  },
+  {
+   "id": "gemini4-carbon",
+   "name": "Gemini 4 Carbon",
+   "maker": "Google",
+   "effort": "high",
+   "index": 60,
+   "tps": 120,
+   "ttft": 10,
+   "outF": 2.0,
+   "est": true
+  },
+  {
+   "id": "opus55-max",
+   "name": "Claude Opus 5.5",
+   "maker": "Anthropic",
+   "effort": "max",
+   "index": 59,
+   "tps": 175,
+   "ttft": 20,
+   "outF": 4.5,
+   "aaMin": 25.1,
+   "aaCost": 10.04
+  },
+  {
+   "id": "gpt62-sol-max",
+   "name": "GPT-6.2 Sol",
+   "maker": "OpenAI",
+   "effort": "max",
+   "index": 57,
+   "tps": 65,
+   "ttft": 12,
+   "outF": 2.5,
+   "aaMin": 11.5,
+   "aaCost": 1.01,
+   "est": true
+  },
+  {
+   "id": "gpt62-sol-medium",
+   "name": "GPT-6.2 Sol",
+   "maker": "OpenAI",
+   "effort": "medium",
+   "index": 52,
+   "tps": 65,
+   "ttft": 4,
+   "outF": 1.0,
+   "est": true
+  },
+  {
+   "id": "opus55-medium",
+   "name": "Claude Opus 5.5",
+   "maker": "Anthropic",
+   "effort": "medium",
+   "index": 51,
+   "tps": 175,
+   "ttft": 10,
+   "outF": 0.97,
+   "aaMin": 5.6,
+   "aaCost": 1.34,
+   "bugfixSec": 29
+  },
+  {
+   "id": "kimi-k31-pro",
+   "name": "Kimi K3.1 Pro",
+   "maker": "Moonshot",
+   "effort": "",
+   "index": 46,
+   "tps": 40,
+   "ttft": 10,
+   "outF": 1.5,
+   "open": true,
+   "est": true,
+   "note": "Offene Gewichte, aber 2,8 Billionen Parameter: läuft nur im Rechenzentrum."
+  },
+  {
+   "id": "haiku55-max",
+   "name": "Claude Haiku 5.5",
+   "maker": "Anthropic",
+   "effort": "max",
+   "index": 36,
+   "tps": 250,
+   "ttft": 3,
+   "outF": 1.5,
+   "est": true
+  },
+  {
+   "id": "sonnet55-medium",
+   "name": "Claude Sonnet 5.5",
+   "maker": "Anthropic",
+   "effort": "medium",
+   "index": null,
+   "tps": 210,
+   "ttft": 5,
+   "outF": 0.44,
+   "bugfixSec": 13
+  }
+ ],
+ "gpus": [
+  {
+   "k": [
+    "rtx pro 6000"
+   ],
+   "bw": 1792,
+   "tf": 110,
+   "eff": 0.72
+  },
+  {
+   "k": [
+    "5090"
+   ],
+   "bw": 1792,
+   "tf": 100,
+   "eff": 0.72
+  },
+  {
+   "k": [
+    "5080"
+   ],
+   "bw": 960,
+   "tf": 56,
+   "eff": 0.72
+  },
+  {
+   "k": [
+    "5070 ti"
+   ],
+   "bw": 896,
+   "tf": 44,
+   "eff": 0.72
+  },
+  {
+   "k": [
+    "5070"
+   ],
+   "bw": 672,
+   "tf": 31,
+   "eff": 0.72
+  },
+  {
+   "k": [
+    "5060 ti"
+   ],
+   "bw": 448,
+   "tf": 24,
+   "eff": 0.7
+  },
+  {
+   "k": [
+    "5060"
+   ],
+   "bw": 448,
+   "tf": 19,
+   "eff": 0.7
+  },
+  {
+   "k": [
+    "5050"
+   ],
+   "bw": 320,
+   "tf": 12,
+   "eff": 0.7
+  },
+  {
+   "k": [
+    "4090"
+   ],
+   "bw": 1008,
+   "tf": 82,
+   "eff": 0.72
+  },
+  {
+   "k": [
+    "4080"
+   ],
+   "bw": 717,
+   "tf": 49,
+   "eff": 0.72
+  },
+  {
+   "k": [
+    "4070 ti"
+   ],
+   "bw": 504,
+   "tf": 40,
+   "eff": 0.7
+  },
+  {
+   "k": [
+    "4070"
+   ],
+   "bw": 504,
+   "tf": 29,
+   "eff": 0.7
+  },
+  {
+   "k": [
+    "4060 ti"
+   ],
+   "bw": 288,
+   "tf": 22,
+   "eff": 0.7
+  },
+  {
+   "k": [
+    "4060"
+   ],
+   "bw": 272,
+   "tf": 15,
+   "eff": 0.7
+  },
+  {
+   "k": [
+    "3090"
+   ],
+   "bw": 936,
+   "tf": 36,
+   "eff": 0.7
+  },
+  {
+   "k": [
+    "3080 ti"
+   ],
+   "bw": 912,
+   "tf": 34,
+   "eff": 0.7
+  },
+  {
+   "k": [
+    "3080"
+   ],
+   "bw": 760,
+   "tf": 30,
+   "eff": 0.7
+  },
+  {
+   "k": [
+    "3070 ti"
+   ],
+   "bw": 608,
+   "tf": 22,
+   "eff": 0.7
+  },
+  {
+   "k": [
+    "3070"
+   ],
+   "bw": 448,
+   "tf": 20,
+   "eff": 0.7
+  },
+  {
+   "k": [
+    "3060 ti"
+   ],
+   "bw": 448,
+   "tf": 16,
+   "eff": 0.7
+  },
+  {
+   "k": [
+    "3060"
+   ],
+   "bw": 360,
+   "tf": 13,
+   "eff": 0.7
+  },
+  {
+   "k": [
+    "3050"
+   ],
+   "bw": 224,
+   "tf": 9,
+   "eff": 0.65
+  },
+  {
+   "k": [
+    "2080 ti"
+   ],
+   "bw": 616,
+   "tf": 14,
+   "eff": 0.65
+  },
+  {
+   "k": [
+    "2080"
+   ],
+   "bw": 448,
+   "tf": 10,
+   "eff": 0.65
+  },
+  {
+   "k": [
+    "2070"
+   ],
+   "bw": 448,
+   "tf": 8,
+   "eff": 0.65
+  },
+  {
+   "k": [
+    "2060"
+   ],
+   "bw": 336,
+   "tf": 6.5,
+   "eff": 0.65
+  },
+  {
+   "k": [
+    "1660"
+   ],
+   "bw": 192,
+   "tf": 2.5,
+   "eff": 0.6
+  },
+  {
+   "k": [
+    "1080 ti"
+   ],
+   "bw": 484,
+   "tf": 3.5,
+   "eff": 0.6
+  },
+  {
+   "k": [
+    "1080"
+   ],
+   "bw": 320,
+   "tf": 2.7,
+   "eff": 0.6
+  },
+  {
+   "k": [
+    "1070"
+   ],
+   "bw": 256,
+   "tf": 2,
+   "eff": 0.6
+  },
+  {
+   "k": [
+    "1060"
+   ],
+   "bw": 192,
+   "tf": 1.3,
+   "eff": 0.6
+  },
+  {
+   "k": [
+    "gb10",
+    "dgx spark"
+   ],
+   "bw": 273,
+   "tf": 60,
+   "eff": 0.7,
+   "unified": true
+  },
+  {
+   "k": [
+    "9070 xt"
+   ],
+   "bw": 640,
+   "tf": 40,
+   "eff": 0.62
+  },
+  {
+   "k": [
+    "9070"
+   ],
+   "bw": 640,
+   "tf": 36,
+   "eff": 0.62
+  },
+  {
+   "k": [
+    "9060 xt"
+   ],
+   "bw": 320,
+   "tf": 20,
+   "eff": 0.62
+  },
+  {
+   "k": [
+    "7900 xtx"
+   ],
+   "bw": 960,
+   "tf": 30,
+   "eff": 0.62
+  },
+  {
+   "k": [
+    "7900 xt"
+   ],
+   "bw": 800,
+   "tf": 26,
+   "eff": 0.62
+  },
+  {
+   "k": [
+    "7900 gre"
+   ],
+   "bw": 576,
+   "tf": 23,
+   "eff": 0.62
+  },
+  {
+   "k": [
+    "7800 xt"
+   ],
+   "bw": 624,
+   "tf": 18,
+   "eff": 0.62
+  },
+  {
+   "k": [
+    "7700 xt"
+   ],
+   "bw": 432,
+   "tf": 14,
+   "eff": 0.62
+  },
+  {
+   "k": [
+    "7600"
+   ],
+   "bw": 288,
+   "tf": 10,
+   "eff": 0.6
+  },
+  {
+   "k": [
+    "6950 xt",
+    "6900 xt"
+   ],
+   "bw": 576,
+   "tf": 12,
+   "eff": 0.58
+  },
+  {
+   "k": [
+    "6800 xt",
+    "6800"
+   ],
+   "bw": 512,
+   "tf": 10,
+   "eff": 0.58
+  },
+  {
+   "k": [
+    "6750 xt",
+    "6700 xt"
+   ],
+   "bw": 384,
+   "tf": 7,
+   "eff": 0.55
+  },
+  {
+   "k": [
+    "6650 xt",
+    "6600 xt",
+    "6600"
+   ],
+   "bw": 256,
+   "tf": 4.5,
+   "eff": 0.55
+  },
+  {
+   "k": [
+    "5700 xt",
+    "5700"
+   ],
+   "bw": 448,
+   "tf": 4,
+   "eff": 0.5
+  },
+  {
+   "k": [
+    "vega 64",
+    "vega 56"
+   ],
+   "bw": 484,
+   "tf": 3,
+   "eff": 0.45
+  },
+  {
+   "k": [
+    "rx 590",
+    "rx 580",
+    "rx 570",
+    "rx 480",
+    "rx 470"
+   ],
+   "bw": 256,
+   "tf": 1.3,
+   "eff": 0.45
+  },
+  {
+   "k": [
+    "8060s",
+    "ai max"
+   ],
+   "bw": 256,
+   "tf": 15,
+   "eff": 0.65,
+   "unified": true
+  },
+  {
+   "k": [
+    "890m"
+   ],
+   "bw": 120,
+   "tf": 4,
+   "eff": 0.55,
+   "unified": true
+  },
+  {
+   "k": [
+    "880m",
+    "780m",
+    "760m"
+   ],
+   "bw": 90,
+   "tf": 2.5,
+   "eff": 0.5,
+   "unified": true
+  },
+  {
+   "k": [
+    "radeon(tm) graphics",
+    "radeon graphics",
+    "vega 8",
+    "vega 7"
+   ],
+   "bw": 60,
+   "tf": 1,
+   "eff": 0.45,
+   "unified": true
+  },
+  {
+   "k": [
+    "arc b580"
+   ],
+   "bw": 456,
+   "tf": 14,
+   "eff": 0.55
+  },
+  {
+   "k": [
+    "arc b570"
+   ],
+   "bw": 380,
+   "tf": 12,
+   "eff": 0.55
+  },
+  {
+   "k": [
+    "arc a770"
+   ],
+   "bw": 560,
+   "tf": 12,
+   "eff": 0.5
+  },
+  {
+   "k": [
+    "arc a750"
+   ],
+   "bw": 512,
+   "tf": 10,
+   "eff": 0.5
+  },
+  {
+   "k": [
+    "arc a580"
+   ],
+   "bw": 512,
+   "tf": 8,
+   "eff": 0.5
+  },
+  {
+   "k": [
+    "arc a380"
+   ],
+   "bw": 186,
+   "tf": 3,
+   "eff": 0.5
+  },
+  {
+   "k": [
+    "arc b390",
+    "arc b370"
+   ],
+   "bw": 150,
+   "tf": 6,
+   "eff": 0.55,
+   "unified": true
+  },
+  {
+   "k": [
+    "arc 140v",
+    "arc 130v"
+   ],
+   "bw": 136,
+   "tf": 3.5,
+   "eff": 0.55,
+   "unified": true
+  },
+  {
+   "k": [
+    "arc(tm) graphics",
+    "arc graphics"
+   ],
+   "bw": 100,
+   "tf": 2.2,
+   "eff": 0.5,
+   "unified": true
+  },
+  {
+   "k": [
+    "iris xe",
+    "iris(r) xe"
+   ],
+   "bw": 76,
+   "tf": 0.9,
+   "eff": 0.35,
+   "unified": true
+  },
+  {
+   "k": [
+    "uhd"
+   ],
+   "bw": 50,
+   "tf": 0.4,
+   "eff": 0.32,
+   "unified": true
+  },
+  {
+   "k": [
+    "m5 ultra"
+   ],
+   "bw": 1228,
+   "tf": 50,
+   "eff": 0.75,
+   "unified": true
+  },
+  {
+   "k": [
+    "m5 max"
+   ],
+   "bw": 614,
+   "tf": 25,
+   "eff": 0.75,
+   "unified": true
+  },
+  {
+   "k": [
+    "m5 pro"
+   ],
+   "bw": 307,
+   "tf": 12,
+   "eff": 0.75,
+   "unified": true
+  },
+  {
+   "k": [
+    "m5"
+   ],
+   "bw": 153,
+   "tf": 6,
+   "eff": 0.75,
+   "unified": true
+  },
+  {
+   "k": [
+    "m4 max"
+   ],
+   "bw": 546,
+   "tf": 15,
+   "eff": 0.75,
+   "unified": true
+  },
+  {
+   "k": [
+    "m4 pro"
+   ],
+   "bw": 273,
+   "tf": 7,
+   "eff": 0.75,
+   "unified": true
+  },
+  {
+   "k": [
+    "m4"
+   ],
+   "bw": 120,
+   "tf": 3.5,
+   "eff": 0.75,
+   "unified": true
+  },
+  {
+   "k": [
+    "m3 ultra"
+   ],
+   "bw": 819,
+   "tf": 24,
+   "eff": 0.75,
+   "unified": true
+  },
+  {
+   "k": [
+    "m3 max"
+   ],
+   "bw": 400,
+   "tf": 12,
+   "eff": 0.75,
+   "unified": true
+  },
+  {
+   "k": [
+    "m3 pro"
+   ],
+   "bw": 150,
+   "tf": 5,
+   "eff": 0.75,
+   "unified": true
+  },
+  {
+   "k": [
+    "m3"
+   ],
+   "bw": 100,
+   "tf": 3,
+   "eff": 0.75,
+   "unified": true
+  },
+  {
+   "k": [
+    "m2 ultra"
+   ],
+   "bw": 800,
+   "tf": 20,
+   "eff": 0.75,
+   "unified": true
+  },
+  {
+   "k": [
+    "m2 max"
+   ],
+   "bw": 400,
+   "tf": 10,
+   "eff": 0.75,
+   "unified": true
+  },
+  {
+   "k": [
+    "m2 pro"
+   ],
+   "bw": 200,
+   "tf": 5,
+   "eff": 0.75,
+   "unified": true
+  },
+  {
+   "k": [
+    "m2"
+   ],
+   "bw": 100,
+   "tf": 2.5,
+   "eff": 0.75,
+   "unified": true
+  },
+  {
+   "k": [
+    "m1 ultra"
+   ],
+   "bw": 800,
+   "tf": 16,
+   "eff": 0.75,
+   "unified": true
+  },
+  {
+   "k": [
+    "m1 max"
+   ],
+   "bw": 400,
+   "tf": 8,
+   "eff": 0.75,
+   "unified": true
+  },
+  {
+   "k": [
+    "m1 pro"
+   ],
+   "bw": 200,
+   "tf": 4,
+   "eff": 0.75,
+   "unified": true
+  },
+  {
+   "k": [
+    "m1"
+   ],
+   "bw": 68,
+   "tf": 2,
+   "eff": 0.75,
+   "unified": true
+  }
+ ],
+ "sources": [
+  {
+   "name": "Artificial Analysis: Intelligence Index v5",
+   "url": "https://artificialanalysis.ai/"
+  },
+  {
+   "name": "Qwen4 35B-A3B: 25 Punkte, Vergleich mit Inkling 2 Mini und Qwen3.8 27B",
+   "url": "https://x.com/ArtificialAnlys/status/2128682939198374000"
+  },
+  {
+   "name": "Qwen4-Speichergrößen je Quantisierung",
+   "url": "https://llmhardware.io/guides/qwen-4-hardware-requirements"
+  },
+  {
+   "name": "Cloud-Zeiten für kleine Coding-Aufgaben (OpenRouter-Messung)",
+   "url": "https://computingforgeeks.com/claude-fable-5-2-released-features-benchmarks/"
+  },
+  {
+   "name": "GPT-6.2 Sol und Astra",
+   "url": "https://artificialanalysis.ai/articles/openai-has-the-2-model-in-the-intelligence-index-with-the-release-of-gpt-6-2-astra-and-gpt-6-2-sol"
+  },
+  {
+   "name": "Kiwix/Wikimedia: Größen der Offline-Wikipedia (ZIM)",
+   "url": "https://dumps.wikimedia.org/kiwix/zim/wikipedia/"
+  }
+ ],
+ "wiki": [
+  {
+   "id": "wikipedia_de_all_maxi",
+   "name": "wikipedia_de_all",
+   "flavour": "maxi",
+   "lang": "de",
+   "title": "Wikipedia (Deutsch)",
+   "summary": "Alle Artikel mit Bildern",
+   "date": "2026-12",
+   "articles": 3100000,
+   "size": 50179759187,
+   "url": "https://download.kiwix.org/zim/wikipedia/wikipedia_de_all_maxi_2026-12.zim",
+   "file": "wikipedia_de_all_maxi_2026-12.zim"
+  },
+  {
+   "id": "wikipedia_de_all_nopic",
+   "name": "wikipedia_de_all",
+   "flavour": "nopic",
+   "lang": "de",
+   "title": "Wikipedia (Deutsch)",
+   "summary": "Alle Artikel ohne Bilder",
+   "date": "2026-10",
+   "articles": 3100000,
+   "size": 18585337585,
+   "url": "https://download.kiwix.org/zim/wikipedia/wikipedia_de_all_nopic_2026-10.zim",
+   "file": "wikipedia_de_all_nopic_2026-10.zim"
+  },
+  {
+   "id": "wikipedia_de_all_mini",
+   "name": "wikipedia_de_all",
+   "flavour": "mini",
+   "lang": "de",
+   "title": "Wikipedia (Deutsch)",
+   "summary": "Einleitung und Infobox jedes Artikels",
+   "date": "2026-10",
+   "articles": 3100000,
+   "size": 4686161304,
+   "url": "https://download.kiwix.org/zim/wikipedia/wikipedia_de_all_mini_2026-10.zim",
+   "file": "wikipedia_de_all_mini_2026-10.zim"
+  }
+ ]
 }

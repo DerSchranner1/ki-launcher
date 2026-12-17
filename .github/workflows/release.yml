@@ -78,6 +78,24 @@ jobs:
           find "$d" -maxdepth 1 -name 'lib*.so' -exec cp -L {} "$J/" \;
           ls *.tar.gz | sed 's/-bin-android-arm64.tar.gz//' > /tmp/llama-version.txt
           ls -la "$J" | tee -a /tmp/llama.log
+      - name: kiwix-serve für Android (offizielles statisches Paket von Kiwix)
+        run: |
+          set -eo pipefail
+          mkdir -p /tmp/kiwix && cd /tmp/kiwix
+          ok=""
+          for v in "" -3.8.2 -3.8.1 -3.8.0 -3.7.0; do
+            u="https://download.kiwix.org/release/kiwix-tools/kiwix-tools_linux-aarch64-musl$v.tar.gz"
+            echo "Versuche $u" | tee -a /tmp/kiwix.log
+            if curl -fsSL "$u" -o k.tar.gz 2>>/tmp/kiwix.log; then ok=$u; break; fi
+          done
+          test -n "$ok" || { echo "Kein kiwix-tools-Paket gefunden" | tee -a /tmp/kiwix.log; exit 1; }
+          tar xzf k.tar.gz
+          srv=$(find . -name kiwix-serve -type f | head -1)
+          test -n "$srv" || { echo "kiwix-serve fehlt im Paket" | tee -a /tmp/kiwix.log; exit 1; }
+          file "$srv" | tee -a /tmp/kiwix.log
+          file "$srv" | grep -Eq "statically linked|static-pie linked" || { echo "kiwix-serve ist nicht statisch gelinkt" | tee -a /tmp/kiwix.log; exit 1; }
+          cp "$srv" "$GITHUB_WORKSPACE/android/app/src/main/jniLibs/arm64-v8a/libkiwixserve.so"
+          echo "$ok" > /tmp/kiwix-version.txt
       - uses: actions/setup-java@v4
         with:
           distribution: temurin
@@ -98,7 +116,7 @@ jobs:
       - name: Fehler melden
         if: failure()
         run: |
-          for f in /tmp/go.log /tmp/llama.log /tmp/gradle.log; do
+          for f in /tmp/go.log /tmp/llama.log /tmp/kiwix.log /tmp/gradle.log; do
             [ -f "$f" ] || continue
             msg=$(grep -E "error|Error|FAILED|What went wrong|cannot find|exception" "$f" | head -n 25 | sed 's/%/%25/g' | awk '{printf "%s%%0A", $0}')
             [ -n "$msg" ] && echo "::error title=$(basename $f)::${msg}"

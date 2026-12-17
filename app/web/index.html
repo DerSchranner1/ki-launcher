@@ -56,6 +56,7 @@ nav.tabs a[aria-current=page]{border-color:#fff}
       <a href="#vergleich">Vergleich mit Cloud</a>
       <a href="#chat">Chat</a>
       <a href="#agent">Coding-Agent</a>
+      <a href="#wissen">Wissen</a>
       <a href="#einstellungen">Hardware und Einstellungen</a>
     </nav>
   </div>
@@ -280,7 +281,42 @@ tr.mrow:hover td{background:var(--zone)}
       <textarea id="ci" placeholder="Frag etwas, zum Beispiel: Schreib mir ein Python-Skript, das Duplikate in einem Ordner findet" aria-label="Nachricht"></textarea>
       <button class="pri" id="csend">Senden</button>
     </form>
+    <label class="check small" id="ci-wiki-l" hidden style="margin-top:10px"><input type="checkbox" id="ci-wiki"> In der Offline-Wikipedia nachschlagen</label>
   </div>
+</section>
+
+<style>
+.wk-disk{margin-top:14px}
+.wk-bar{display:flex;height:26px;border-radius:6px;overflow:hidden;background:var(--zone);margin:10px 0 8px}
+.wk-bar i{display:block;height:100%}
+.wk-bar .u{background:light-dark(#b8bfd3,#3a4363)}
+.wk-bar .n{background:var(--co)}
+.wk-bar .n.bad{background:var(--bad)}
+.wk-leg{display:flex;flex-wrap:wrap;gap:6px 18px;font-size:14px}
+.wk-leg span::before{content:"";display:inline-block;width:10px;height:10px;border-radius:2px;margin-right:6px;background:var(--c)}
+.wk-pk{display:grid;gap:12px;margin-top:16px}
+@media(min-width:820px){.wk-pk{grid-template-columns:repeat(3,minmax(0,1fr))}}
+.wk-c{display:grid;gap:6px;text-align:left;border:2px solid var(--line);border-radius:10px;padding:14px;background:var(--bg);color:var(--ink);cursor:pointer;font:inherit;min-height:44px}
+.wk-c[aria-checked="true"]{border-color:var(--co);background:var(--zone)}
+.wk-c b.big{font-family:var(--hd);font-size:26px;line-height:1.1}
+.wk-c .badge{justify-self:start}
+.wk-act{margin-top:16px}
+.wk-prog{height:12px;border-radius:6px;background:var(--zone);overflow:hidden;margin:10px 0 6px}
+.wk-prog i{display:block;height:100%;background:var(--co)}
+.wk-hits{list-style:none;margin:12px 0 0;padding:0;display:grid;gap:10px}
+.wk-hits a{font-weight:600;color:var(--coi)}
+.msg .notes{font-size:13px;color:var(--mute);margin-bottom:6px;display:grid;gap:2px}
+.msg .notes a{color:inherit}
+</style>
+<section class="view" id="v-wissen">
+  <h2>Offline-Wikipedia</h2>
+  <p class="mute">Die ganze Wikipedia auf deinem Gerät, auch ohne Netz. Im Chat kann das Modell darin nachschlagen und nennt die Artikel, auf die es sich stützt.</p>
+  <div class="pan wk-disk" id="wk-disk"></div>
+  <div class="row" style="margin-top:18px;justify-content:space-between;align-items:center"><h3 style="margin:0">Paket wählen</h3><div class="seg" role="group" aria-label="Sprache" id="wk-lang"></div></div>
+  <div class="wk-pk" id="wk-pk" role="radiogroup" aria-label="Wikipedia-Paket"></div>
+  <div class="pan wk-act" id="wk-act"></div>
+  <div class="pan wk-act" id="wk-inst"></div>
+  <p class="mute small" id="wk-src" style="margin-top:12px"></p>
 </section>
 
 <style>
@@ -446,6 +482,7 @@ let CAT; try{CAT=JSON.parse($('#catalog-data').textContent)}catch(e){CAT=null}
 const S={mode:'demo',settings:{ctx:32768,reserve:3,tight:false},calib:[],snap:null,prevSnap:null,hwRaw:null,preset:'laptop',custom:null,status:null,task:'bugfix',open:{},disc:[],local:[],agent:null,chat:[],chatBusy:false};
 
 const PRESETS={
+  handy:{label:'Handy: Snapdragon 8 Gen 3, 12 GB, 512 GB Speicher',cpu:{name:'Snapdragon 8 Gen 3',cores:8},ram:{totalGB:12,freeGB:5,type:'LPDDR5X',bwGBs:76.8},gpus:[],diskFreeGB:190,diskTotalGB:512},
   laptop:{label:'Laptop: i7-13700H, 32 GB, Iris Xe',cpu:{name:'Intel Core i7-13700H',cores:14},ram:{totalGB:32,freeGB:22,type:"DDR5",mts:4800,modules:2},gpus:[{name:"Intel Iris Xe Graphics",integrated:true}],diskFreeGB:300},
   pc:{label:'PC: i7-7700K, RX 580 8 GB, 16 GB RAM',cpu:{name:'Intel Core i7-7700K',cores:4},ram:{totalGB:16,freeGB:10,type:'DDR4',mts:2400,modules:2},gpus:[{name:'AMD Radeon RX 580',vramGB:8,vramFreeGB:7.5}],diskFreeGB:200},
   pc3090:{label:'PC: i7-7700K mit gebrauchter RTX 3090, 16 GB RAM',cpu:{name:'Intel Core i7-7700K',cores:4},ram:{totalGB:16,freeGB:10,type:'DDR4',mts:2400,modules:2},gpus:[{name:'NVIDIA GeForce RTX 3090',vramGB:24,vramFreeGB:23.3}],diskFreeGB:200},
@@ -495,7 +532,7 @@ function hwNorm(raw){
       bw:sp?sp.bw:(uni?bw:Math.max(150,(pick.vramGB||4)*25)),tf:sp?sp.tf:(uni?0.8:4),eff:sp?sp.eff:0.55,known:!!sp};
     if(apple)bw=gpu.bw; else if(uni)gpu.bw=Math.min(gpu.bw,bw||gpu.bw);
   }
-  return {cpu:{name:cpu.name||'Unbekannter Prozessor',cores:cpu.cores||4},ram:{totalGB:ram.totalGB||16,freeGB:ram.freeGB??(ram.totalGB||16)*0.6,type:type||'DDR4',bw},gpu,diskFreeGB:r.diskFreeGB,os:r.os||''};
+  return {cpu:{name:cpu.name||'Unbekannter Prozessor',cores:cpu.cores||4},ram:{totalGB:ram.totalGB||16,freeGB:ram.freeGB??(ram.totalGB||16)*0.6,type:type||'DDR4',bw},gpu,diskFreeGB:r.diskFreeGB,diskTotalGB:r.diskTotalGB,os:r.os||''};
 }
 function curRaw(){
   if(S.mode==='app'&&S.hwRaw&&!S.whatIf)return S.hwRaw;
@@ -766,7 +803,7 @@ function chatState(){
   const st=S.status?.server;const ready=(S.mode==='app'||S.sim)&&st&&st.phase==='ready';
   $('#chat-state').textContent=S.sim?(ready?`Vorführung: ${st.label} schreibt hier so schnell, wie es auf der gewählten Hardware geschätzt ist (${tps(st.bench?.gen||st.gen)} Tokens/s). Die Antworten sind feste Beispiele.`:'Die Vorführung läuft noch. Sobald das Modell bereit ist, kannst du hier schreiben.'):S.mode!=='app'?'Der Chat läuft im Programm, weil das Modell auf deinem Rechner arbeitet. Starte im Cockpit eine Vorführung, dann siehst du hier, wie schnell das Modell auf deiner Hardware schreiben würde.':ready?`Läuft: ${st.label||st.repo}. Alles bleibt auf diesem Rechner.`:'Starte zuerst ein Modell im Cockpit.';
   $('#ci').disabled=!ready;$('#csend').disabled=!ready||S.chatBusy;
-  $('#msgs').innerHTML=S.chat.map(m=>`<div class="msg ${m.r==='user'?'u':'a'}">${m.think?`<details><summary>Gedanken</summary>${esc(m.think)}</details>`:''}${esc(m.c)}${m.stat?`<div class="mute small" style="margin-top:6px">${esc(m.stat)}</div>`:''}</div>`).join('');
+  $('#msgs').innerHTML=S.chat.map(m=>`<div class="msg ${m.r==='user'?'u':'a'}">${m.notes?.length?`<div class="notes">${m.notes.map(n=>n.href?`<a href="${esc(n.href)}" target="_blank" rel="noopener">${esc(n.t)}</a>`:`<span>${esc(n.t)}</span>`).join('')}</div>`:''}${m.think?`<details><summary>Gedanken</summary>${esc(m.think)}</details>`:''}${esc(m.c)}${m.stat?`<div class="mute small" style="margin-top:6px">${esc(m.stat)}</div>`:''}</div>`).join('');
   $('#msgs').scrollTop=1e9;
 }
 function agentTab(){
@@ -830,13 +867,14 @@ function render(){
 function renderLive(){compute();mach();oneClick();memmap();picks();modelsTab();compare();runner();chatState();agSide()}
 
 /* ---------- Navigation ---------- */
-const VIEWS=['cockpit','modelle','vergleich','chat','agent','einstellungen'];
+const VIEWS=['wissen','cockpit','modelle','vergleich','chat','agent','einstellungen'];
 function route(){
   const v=VIEWS.includes(location.hash.slice(1))?location.hash.slice(1):'cockpit';
   for(const x of VIEWS)$('#v-'+x).classList.toggle('on',x===v);
   for(const a of document.querySelectorAll('nav.tabs a')){if(a.getAttribute('href')==='#'+v)a.setAttribute('aria-current','page');else a.removeAttribute('aria-current')}
   if(v==='vergleich')compare();
   if(v==='agent')agRender();
+  if(v==='wissen')wkLoad();
 }
 addEventListener('hashchange',route);
 
@@ -858,6 +896,15 @@ document.addEventListener('click',async ev=>{
   const t=ev.target.closest('button,tr.mrow');if(!t)return;
   if(t.id==='dlg-x'){$('#dlg').close();return}
   if(t.dataset.one){await oneGo();return}
+  if(t.dataset.wklang){WK.lang=t.dataset.wklang;WK.sel=null;WK.hits=null;wkRender();return}
+  if(t.dataset.wkpkg){WK.sel=t.dataset.wkpkg;wkRender();return}
+  if(t.dataset.wkdl){if(WK.st?.demo){wkDemoDL(t.dataset.wkdl);return}t.disabled=true;try{await api('/api/wiki/download',{id:t.dataset.wkdl})}catch(e){dialog(`<p>${esc(e.message)}</p>`)}await wkLoad();return}
+  if(t.id==='wk-pause'){if(WK.st?.demo){WK.demo.download.state='paused';clearInterval(WK.demo.t);WK.demo.download.mbps=0;wkLoad();return}await api('/api/wiki/pause',{}).catch(()=>{});setTimeout(()=>wkLoad(),600);return}
+  if(t.dataset.wkdel){const f=t.dataset.wkdel,i=WK.inst.find(x=>x.file===f);dialog(`<h3>${f.endsWith('.part')?'Angefangenen Download verwerfen?':'Paket löschen?'}</h3><p>${i?`Das gibt ${fmtGB(i.size/1e9)} frei. `:''}Du kannst es jederzeit neu laden.</p><div class="acts"><button class="pri" data-wkdelok="${esc(f)}">${f.endsWith('.part')?'Verwerfen':'Löschen'}</button></div>`);return}
+  if(t.dataset.wkdelok){$('#dlg').close();const f=t.dataset.wkdelok;
+    if(WK.st?.demo){clearInterval(WK.demo.t);WK.demo.download=null;WK.demo.installed=WK.demo.installed.filter(i=>i.file!==f);wkLoad();return}
+    try{await api('/api/wiki/delete',{file:f})}catch(e){dialog(`<p>${esc(e.message)}</p>`)}await wkLoad();return}
+  if(t.dataset.wkdemo){dialog('<h3>Vorführung</h3><p>Im Programm öffnet sich hier die Wikipedia, komplett offline, mit Suche und allen Artikeln des Pakets.</p>');return}
   if(t.dataset.ag){const[k,i]=t.dataset.ag.split('|');const it=AG.items[+i];if(it?._res){if(k==='always')AG.always=true;it._res(k!=='no');it._res=null}return}
   if(t.dataset.scen!==undefined){const d=DEMO[+t.dataset.scen];AG.items=[];AG.changed=[];agRun(d.task);return}
   if(t.dataset.undo!==undefined){
@@ -917,6 +964,7 @@ $('#compose').addEventListener('submit',async ev=>{
   ev.preventDefault();const txt=$('#ci').value.trim();if(!txt||S.chatBusy)return;
   S.chat.push({r:'user',c:txt});$('#ci').value='';const a={r:'assistant',c:'',think:''};S.chat.push(a);S.chatBusy=true;chatState();
   if(S.sim){await simReply(txt,a);S.chatBusy=false;chatState();return}
+  if(S.mode==='app'&&$('#ci-wiki').checked&&WK.inst.length){try{await wikiChat(a)}catch(e){a.c=a.c||('Fehler: '+e.message)}S.chatBusy=false;chatState();return}
   const t0=performance.now();let first=0,toks=0;
   try{
     const r=await fetch('/v1/chat/completions',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({model:S.status?.server?.alias||'lokal',stream:true,messages:S.chat.filter(m=>m!==a).map(m=>({role:m.r,content:m.c}))})});
@@ -935,6 +983,7 @@ $('#ci').addEventListener('keydown',e=>{if(e.key==='Enter'&&!e.shiftKey){e.preve
 $('#ag-form').addEventListener('submit',ev=>{ev.preventDefault();if(AG.busy){agStop();return}const v=$('#ag-in').value.trim();if(!v)return;$('#ag-in').value='';agRun(v)});
 $('#ag-in').addEventListener('keydown',e=>{if(e.key==='Enter'&&!e.shiftKey){e.preventDefault();$('#ag-form').requestSubmit()}});
 $('#autostart').addEventListener('change',e=>{S.settings.autostart=e.target.checked;persist()});
+$('#ci-wiki').addEventListener('change',e=>{S.settings.chatWiki=e.target.checked;persist()});
 new ResizeObserver(()=>{if($('#v-vergleich').classList.contains('on'))compare()}).observe($('#sc'));
 
 /* ---------- Vorführung (Browser-Version) ---------- */
@@ -1140,7 +1189,7 @@ function agTrim(ctx){
   const budget=ctx*0.7*3.2-6000;let tot=AG.msgs.reduce((s,m)=>s+String(m.content||'').length+(m.tool_calls?JSON.stringify(m.tool_calls).length:0),0);
   for(const m of AG.msgs){if(tot<=budget)break;if(m.role==='tool'&&m.content.length>400){tot-=m.content.length-160;m.content=m.content.slice(0,160)+' … [gekürzt, um Platz im Kontext zu sparen. Bei Bedarf neu lesen.]'}}
 }
-async function agStream(body,ai,signal){
+async function agStream(body,ai,signal,onUpd=agUpdLast){
   const r=await fetch('/v1/chat/completions',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body),signal});
   if(!r.ok){const t=await r.text();let m=t;try{const j=JSON.parse(t);m=j.error?.message||j.error||t}catch(e){}throw new Error(String(m).slice(0,400))}
   const rd=r.body.getReader(),dec=new TextDecoder();let buf='',content='',toks=0,tim=null;const calls=[];
@@ -1153,7 +1202,7 @@ async function agStream(body,ai,signal){
       if(dl.reasoning_content){ai.think+=dl.reasoning_content;toks++}
       for(const tc of dl.tool_calls||[]){const k=tc.index??calls.length;const c=calls[k]||(calls[k]={id:'',name:'',args:''});if(tc.id)c.id=tc.id;if(tc.function?.name)c.name+=tc.function.name;if(tc.function?.arguments)c.args+=tc.function.arguments;toks++}
       if(j.timings)tim=j.timings}
-    agUpdLast()}
+    onUpd()}
   calls.forEach((c,i)=>{if(!c.id)c.id='call_'+Date.now().toString(36)+i});
   if(tim?.predicted_per_second)AG.tps=tim.predicted_per_second;
   return {content,calls:calls.filter(c=>c&&c.name),toks};
@@ -1285,6 +1334,126 @@ function pairScreen(msg){
   $('#pair-c').focus();
 }
 
+/* ---------- Offline-Wikipedia ---------- */
+const WK={st:null,lang:'de',sel:null,inst:[],demo:null,hits:null,q:''};
+const FL={maxi:['Mit Bildern','Alle Artikel mit Bildern und Grafiken'],nopic:['Ohne Bilder','Alle Artikel vollständig, nur Text'],mini:['Nur Einleitungen','Erster Abschnitt und Infobox jedes Artikels']};
+const fmtGB=g=>(g>=100?f0(g):f1(g))+' GB';
+const mon=d=>{if(!d)return '';const[y,m]=d.split('-');return ['Jan.','Feb.','März','Apr.','Mai','Juni','Juli','Aug.','Sep.','Okt.','Nov.','Dez.'][+m-1]+' '+y};
+const arts=n=>n>=1e6?f1(n/1e6)+' Mio. Artikel':n?Math.round(n/1000)+' Tsd. Artikel':'';
+const wkName=p=>`Wikipedia ${p.lang==='en'?'Englisch':'Deutsch'}, ${({maxi:'mit Bildern',nopic:'ohne Bilder',mini:'nur Einleitungen'})[p.flavour]||p.flavour||''}`;
+const wkPk=id=>(WK.st?.catalog||[]).find(p=>p.id===id);
+async function wkLoad(refresh){
+  clearTimeout(WK.t);
+  if(S.mode==='app'){
+    try{WK.st=await api('/api/wiki'+(refresh?'?refresh=1':''))}catch(e){WK.st={catalog:CAT.wiki||[],installed:[],source:'eingebaute Liste',error:e.message}}
+  }else{
+    WK.demo=WK.demo||{installed:[],download:null};
+    WK.st={catalog:CAT.wiki||[],source:'eingebaute Liste (Vorführung)',installed:WK.demo.installed,download:WK.demo.download,demo:true};
+  }
+  WK.inst=WK.st.installed||[];
+  wkRender();
+  if(S.mode==='app'&&WK.st.download?.state==='downloading')WK.t=setTimeout(()=>wkLoad(),1500);
+}
+function wkFree(){
+  const st=WK.st;
+  if(st.demo)return Math.max(0,(HW.diskFreeGB??200)-WK.inst.reduce((s,i)=>s+i.size/1e9,0)-(st.download?st.download.done/1e9:0));
+  return st.diskFreeGB||0;
+}
+function wkRender(){
+  const st=WK.st;if(!st||!$('#wk-pk'))return;
+  const langs=[...new Set((st.catalog||[]).map(p=>p.lang))];
+  if(!langs.includes(WK.lang))WK.lang=langs[0]||'de';
+  const cat=(st.catalog||[]).filter(p=>p.lang===WK.lang);
+  $('#wk-lang').innerHTML=langs.length>1?langs.map(l=>`<button aria-pressed="${l===WK.lang}" data-wklang="${l}">${l==='de'?'Deutsch':'Englisch'}</button>`).join(''):'';
+  const free=wkFree();const total=st.demo?(HW.diskTotalGB||0):(st.diskTotalGB||0);
+  const inst=id=>WK.inst.find(i=>i.id===id);
+  const rec=cat.find(p=>p.size/1e9+10<=free);
+  if(!WK.sel||!cat.some(p=>p.id===WK.sel))WK.sel=(WK.inst.find(i=>cat.some(p=>p.id===i.id))||rec||cat[cat.length-1]||{}).id;
+  const sel=cat.find(p=>p.id===WK.sel);
+  const need=sel&&!inst(sel.id)?sel.size/1e9:0, after=free-need, used=total?Math.max(0,total-free):0, T=total||Math.max(free,need)||1;
+  $('#wk-disk').innerHTML=`<h3>Speicher ${st.demo?'laut Vorlage':S.status?.os==='android'?'auf diesem Handy':'auf diesem Rechner'}</h3>
+    <div class="wk-bar" role="img" aria-label="${total?`Belegt ${fmtGB(used)}, `:''}${need?`Wikipedia ${fmtGB(need)}, `:''}frei ${fmtGB(Math.max(0,after))}">${total?`<i class="u" style="width:${used/T*100}%"></i>`:''}<i class="n${after<1&&need?' bad':''}" style="width:${Math.min(need,free)/T*100}%"></i></div>
+    <div class="wk-leg">${total?`<span style="--c:light-dark(#b8bfd3,#3a4363)">Belegt ${fmtGB(used)}</span>`:''}${need?`<span style="--c:var(--co)">${esc(FL[sel.flavour]?.[0]||'')}: ${fmtGB(need)}</span>`:''}<span style="--c:var(--zone)">${need?'Danach frei':'Frei'}: <b>${fmtGB(Math.max(0,after))}</b>${total?` von ${fmtGB(total)}`:''}</span></div>
+    ${need&&after<1?`<p class="st-bad small" style="margin:8px 0 0">Passt nicht: Es fehlen ${fmtGB(1-after)}. Nimm ein kleineres Paket oder gib Speicher frei.</p>`:''}`;
+  $('#wk-pk').innerHTML=cat.map(p=>{const g=p.size/1e9,i=inst(p.id),upd=i&&p.date&&i.date&&p.date>i.date,ok=i||g+1<=free;
+    return `<button class="wk-c" role="radio" aria-checked="${p.id===WK.sel}" data-wkpkg="${esc(p.id)}">
+      <span class="role">${esc(FL[p.flavour]?.[0]||p.flavour)}</span><b class="big num">${fmtGB(g)}</b>
+      <span class="small">${esc(FL[p.flavour]?.[1]||p.summary||'')}</span>
+      <span class="small mute">${arts(p.articles)}${p.date?`, Stand ${mon(p.date)}`:''}. Download etwa ${dur(g*80)} bei 100 Mbit.</span>
+      ${i?`<span class="badge st-ok">${upd?'Installiert, Update da':'Installiert'}</span>`:ok?`<span class="badge ${p.id===rec?.id?'st-ok':''}">${p.id===rec?.id?'Empfohlen':'Passt'}</span>`:'<span class="badge st-bad">Zu groß</span>'}
+    </button>`}).join('')||'<p class="mute">Für diese Sprache gibt es gerade kein Paket.</p>';
+  const d=st.download;let a='';
+  if(d&&['downloading','paused','error'].includes(d.state)){
+    const p=wkPk(d.id)||{lang:'de',flavour:''};const pct=d.total?d.done/d.total*100:0;
+    a=`<h3>${esc(wkName(p))}</h3><div class="wk-prog" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="${Math.round(pct)}"><i style="width:${pct}%"></i></div>
+      <p class="small num" style="margin:0">${fmtGB(d.done/1e9)} von ${fmtGB(d.total/1e9)} (${f0(pct)} %)${d.state==='downloading'?(d.mbps?`, ${f1(d.mbps)} MB/s, noch ${dur((d.total-d.done)/1e6/d.mbps)}`:', verbindet …'):d.state==='paused'?', angehalten':''}</p>
+      ${d.error?`<p class="st-bad small">${esc(d.error)}</p>`:''}
+      <div class="acts">${d.state==='downloading'?'<button id="wk-pause">Anhalten</button>':`<button class="pri" data-wkdl="${esc(d.id)}">Weiter laden</button><button data-wkdel="${esc(d.file)}.part">Verwerfen</button>`}</div>
+      <p class="mute small" style="margin:10px 0 0">${st.demo?'Vorführung im Zeitraffer, nichts wird geladen. ':''}Der Download läuft weiter, wenn du die Ansicht wechselst${S.status?.os==='android'?' oder die App in den Hintergrund legst':''}. Bricht er ab, macht er beim nächsten Mal dort weiter.</p>`;
+  }else if(sel){
+    const i=inst(sel.id),upd=i&&sel.date>i.date,g=sel.size/1e9;
+    a=i&&!upd?`<p style="margin:0">${esc(wkName(sel))} ist auf dem Gerät. Unten kannst du darin suchen und lesen.</p>`
+      :`<h3>${esc(wkName(sel))}</h3><p class="small mute" style="margin:0 0 12px">${fmtGB(g)}, ${arts(sel.articles)}${sel.date?`, Stand ${mon(sel.date)}`:''}.${upd?' Die neue Fassung ersetzt die alte, sobald sie fertig geladen ist.':''}</p>
+       <div class="acts"><button class="pri" data-wkdl="${esc(sel.id)}" ${g+1>free?'disabled':''}>${upd?'Update laden':'Herunterladen'}, ${fmtGB(g)}</button></div>`;
+  }
+  $('#wk-act').innerHTML=a;$('#wk-act').hidden=!a;
+  $('#wk-inst').hidden=!WK.inst.length;
+  $('#wk-inst').innerHTML=WK.inst.length?`<h3>Auf dem Gerät</h3>
+    <ul class="wk-hits">${WK.inst.map(i=>{const p=wkPk(i.id)||{lang:/_en_/.test(i.name)?'en':'de',flavour:(i.id||'').split('_').pop()};
+      return `<li class="row" style="justify-content:space-between;align-items:center"><span><b>${esc(wkName(p))}</b><br><span class="mute small">${fmtGB(i.size/1e9)}${i.date?`, Stand ${mon(i.date)}`:''}</span></span><span class="acts" style="margin:0">${st.demo?'<button data-wkdemo="1">Lesen</button>':`<a class="btn" href="/wiki/content/${encodeURIComponent(i.alias)}" target="_blank" rel="noopener">Lesen</a>`}<button data-wkdel="${esc(i.file)}">Löschen</button></span></li>`}).join('')}</ul>
+    ${st.server?.error?`<p class="st-bad small">${esc(st.server.error)}</p>`:''}
+    <form id="wk-sf" class="row" style="margin-top:16px"><input type="search" id="wk-q" placeholder="In der Offline-Wikipedia suchen" value="${esc(WK.q)}" aria-label="Suchbegriff" style="flex:1 1 220px"><button class="pri">Suchen</button></form>
+    <ul class="wk-hits" id="wk-hits">${wkHits()}</ul>`:'';
+  $('#wk-src').textContent=`Paketliste: ${st.source||''}. Die Dateien kommen von Kiwix (download.kiwix.org), die Texte von Wikipedia (CC BY-SA).`;
+  $('#ci-wiki-l').hidden=!(S.mode==='app'&&WK.inst.length);
+}
+function wkHits(){
+  if(!WK.hits)return '';
+  if(WK.hits.err)return `<li class="st-bad small">${esc(WK.hits.err)}</li>`;
+  if(WK.hits.demo)return `<li class="small">Vorführung: Im Programm stehen hier die Artikel zu „${esc(WK.q)}“ mit einem Ausschnitt; ein Tipp öffnet den Artikel offline.</li>`;
+  return WK.hits.list.length?WK.hits.list.map(h=>`<li><a href="${esc(h.path)}" target="_blank" rel="noopener">${esc(h.title)}</a><br><span class="small">${esc(h.snippet)}</span></li>`).join(''):'<li class="mute small">Nichts gefunden.</li>';
+}
+function wkDemoDL(id){
+  const p=wkPk(id);if(!p)return;const D=WK.demo;
+  D.download={id,file:p.file,total:p.size,done:0,mbps:12.5,state:'downloading'};clearInterval(D.t);
+  D.t=setInterval(()=>{const d=D.download;if(!d){clearInterval(D.t);return}d.done=Math.min(d.total,d.done+d.total/45);
+    if(d.done>=d.total){clearInterval(D.t);D.installed=D.installed.filter(i=>i.id!==id).concat([{file:p.file,id,name:p.file.replace('.zim',''),date:p.date,size:p.size,alias:id}]);D.download=null}
+    wkLoad()},200);
+  wkLoad();
+}
+document.addEventListener('submit',async ev=>{
+  if(ev.target.id!=='wk-sf')return;ev.preventDefault();WK.q=$('#wk-q').value.trim();if(!WK.q)return;
+  if(WK.st?.demo){WK.hits={demo:1};wkRender();return}
+  try{const j=await api('/api/wiki/search?q='+encodeURIComponent(WK.q)+'&n=10&lang='+WK.lang);WK.hits={list:j.hits}}catch(e){WK.hits={err:e.message}}
+  wkRender();$('#wk-q')?.focus();
+});
+const WTOOLS=[
+ {type:'function',function:{name:'wiki_search',description:'Search the offline Wikipedia. Returns article titles, their paths and short snippets.',parameters:{type:'object',properties:{query:{type:'string',description:'A few keywords, best the likely article title'}},required:['query']}}},
+ {type:'function',function:{name:'wiki_read',description:'Read the text of a Wikipedia article. Use a path from wiki_search.',parameters:{type:'object',properties:{path:{type:'string'}},required:['path']}}}];
+async function wikiChat(a){
+  a.notes=[];
+  const msgs=[{role:'system',content:'You can look things up in an offline copy of Wikipedia with the tools wiki_search and wiki_read. For questions about facts, people, places, history, science or definitions: search first, read the one or two most relevant articles, then answer from what you read and name the articles you used. For chit-chat, writing or code, answer directly without the tools. If Wikipedia has nothing on it, say so. Answer in the language of the user.'},
+    ...S.chat.filter(m=>m!==a).map(m=>({role:m.r,content:m.c}))];
+  const model=S.status?.server?.alias||'lokal';const t0=performance.now();
+  for(let step=0;step<6;step++){
+    const ai={text:'',think:''};
+    const r=await agStream({model,messages:msgs,tools:WTOOLS,stream:true},ai,undefined,()=>{a.c=ai.text;a.think=ai.think;chatState()});
+    msgs.push({role:'assistant',content:r.content||'',...(r.calls.length?{tool_calls:r.calls.map(c=>({id:c.id,type:'function',function:{name:c.name,arguments:c.args||'{}'}}))}:{})});
+    if(!r.calls.length){a.c=ai.text;break}
+    for(const c of r.calls){
+      let args={};try{args=JSON.parse(c.args||'{}')}catch(e){}
+      let out;
+      if(c.name==='wiki_search'){a.notes.push({t:`Sucht in Wikipedia: „${args.query||''}“`});chatState();
+        try{const j=await api('/api/wiki/search?q='+encodeURIComponent(args.query||'')+'&n=6');out=j.hits.length?j.hits.map(h=>`${h.title}\npath: ${h.path}\n${h.snippet}`).join('\n\n'):'No results.'}catch(e){out='Error: '+e.message}}
+      else if(c.name==='wiki_read'){
+        try{const j=await api('/api/wiki/read?path='+encodeURIComponent(args.path||'')+'&max=9000');a.notes.push({t:'Liest: '+(j.title||args.path),href:args.path});out=j.text}catch(e){out='Error: '+e.message;a.notes.push({t:'Artikel nicht gefunden: '+(args.path||'')})}}
+      else out='Unknown tool.';
+      msgs.push({role:'tool',tool_call_id:c.id,content:out});chatState();
+    }
+  }
+  a.stat=`${AG.tps?tps(AG.tps)+' Tokens/s, ':''}${dur((performance.now()-t0)/1000)} mit Nachschlagen`;
+}
+
 /* ---------- Programm-Modus ---------- */
 let pollT=null;
 async function poll(fast){
@@ -1333,6 +1502,7 @@ async function init(){
   if(!CAT){document.body.insertAdjacentHTML('afterbegin','<p style="padding:20px">Der Modellkatalog fehlt.</p>');return}
   render();route();footer();
   const snap=snapshot();
+  $('#ci-wiki').checked=S.settings.chatWiki!==false;wkLoad();
   if(S.mode==='app'){api('/api/state',{snap}).catch(()=>{});loadLocal().then(()=>{settingsTab();oneClick();autoStart()});loadAgent().then(()=>{agentTab();if(S.agent?.lastDir&&!AG.root)agOpen(S.agent.lastDir,true)});loadDisc();poll(false);peersPanel();if(st.os==='android'||!st.remote)findPeers()}
   else store.set({snap});
 }

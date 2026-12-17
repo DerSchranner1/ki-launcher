@@ -29,7 +29,7 @@ import (
 //go:embed web/index.html web/models.json
 var webFS embed.FS
 
-const version = "1.0.0"
+const version = "1.1.0"
 
 type App struct {
 	port    int
@@ -41,6 +41,7 @@ type App struct {
 	hw      *HWCache
 	disc    *Discover
 	ws      *Workspace
+	wiki    *Wiki
 
 	lanMu   sync.Mutex
 	lanSrv  *http.Server
@@ -53,6 +54,7 @@ func main() {
 	noBrowser := flag.Bool("no-browser", false, "Browser nicht automatisch öffnen")
 	dataFlag := flag.String("data", "", "Datenordner")
 	llamaFlag := flag.String("llama", "", "Fester Pfad zu llama-server (z. B. in der Android-App)")
+	kiwixFlag := flag.String("kiwix", "", "Fester Pfad zu kiwix-serve (z. B. in der Android-App)")
 	flag.Parse()
 
 	dataDir := dataDirPath(*dataFlag)
@@ -91,6 +93,11 @@ func main() {
 	a.srv = NewServer(a)
 	a.disc = &Discover{}
 	a.ws = NewWorkspace()
+	a.wiki = NewWiki(a, filepath.Join(dataDir, "wiki"))
+	if *kiwixFlag != "" {
+		a.wiki.SetFixed(*kiwixFlag)
+	}
+	go a.wiki.Restart()
 
 	u := fmt.Sprintf("http://127.0.0.1:%d/", a.port)
 	fmt.Println("KI-Zentrale", version)
@@ -113,6 +120,7 @@ func main() {
 		<-sig
 		fmt.Println("Beende …")
 		a.srv.Stop()
+		a.wiki.stopServer()
 		os.Exit(0)
 	}()
 	if err := http.Serve(ln, a.handler(false)); err != nil {
@@ -204,6 +212,13 @@ func (a *App) handler(remote bool) http.Handler {
 	m.HandleFunc("/api/pair", a.apiPair)
 	m.HandleFunc("/api/pair/reset", a.apiPairReset)
 	m.HandleFunc("/api/peers", a.apiPeers)
+	m.HandleFunc("/api/wiki", a.apiWiki)
+	m.HandleFunc("/api/wiki/download", a.apiWikiDownload)
+	m.HandleFunc("/api/wiki/pause", a.apiWikiPause)
+	m.HandleFunc("/api/wiki/delete", a.apiWikiDelete)
+	m.HandleFunc("/api/wiki/search", a.apiWikiSearch)
+	m.HandleFunc("/api/wiki/read", a.apiWikiRead)
+	m.HandleFunc("/wiki/", a.wikiProxy)
 	m.HandleFunc("/v1/", a.proxy)
 	return a.guard(remote, m)
 }

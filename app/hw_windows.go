@@ -40,6 +40,15 @@ func diskFree(path string) float64 {
 	return float64(free) / 1e9
 }
 
+func diskTotal(path string) float64 {
+	p, _ := syscall.UTF16PtrFromString(path)
+	var free, total uint64
+	if r, _, _ := procDiskFree.Call(uintptr(unsafe.Pointer(p)), uintptr(unsafe.Pointer(&free)), uintptr(unsafe.Pointer(&total)), 0); r == 0 {
+		return 0
+	}
+	return float64(total) / 1e9
+}
+
 const psScript = `$ErrorActionPreference='SilentlyContinue'
 $c=Get-CimInstance Win32_Processor|Select-Object -First 1 Name,NumberOfCores,NumberOfLogicalProcessors
 $m=@(Get-CimInstance Win32_PhysicalMemory|Select-Object Capacity,ConfiguredClockSpeed,Speed,SMBIOSMemoryType)

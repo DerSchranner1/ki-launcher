@@ -20,7 +20,8 @@ Findet das beste lokale KI-Modell für die Hardware, die du gerade hast, lädt e
 - **Vergleich mit Cloud-Modellen** (Claude Opus 5.5, Fable 5.2, GPT-6.2, Gemini 4 und andere): Intelligenz gegen Wartezeit für eine Frage, einen Bugfix, ein Feature.
 - **Ein Klick für alles**: Der große Knopf im Cockpit lädt das empfohlene Modell, startet es und öffnet den Agent. Ab dann startet das beste schon geladene Modell bei jedem Programmstart von selbst. Wird ein besseres Modell empfohlen, als geladen ist, schlägt die KI-Zentrale es vor.
 - **Eingebauter Coding-Agent**: liest das Projekt, ändert Dateien (mit Diff-Ansicht und Rückgängig) und führt Tests aus. Er arbeitet nur im gewählten Ordner, jeder Befehl braucht deine Freigabe, außer du schaltest das ab. OpenCode, Aider und Continue lassen sich weiterhin anbinden, OpenCode wird auf Wunsch ohne Node.js installiert.
-- **Chat** im Browser.
+- **Chat** im Browser, auf Wunsch mit Nachschlagen in der Offline-Wikipedia.
+- **Offline-Wikipedia** (über Kiwix): Deutsch oder Englisch, mit Bildern, ohne Bilder oder nur Einleitungen. Die App zeigt freien und benötigten Speicher, lädt mit Pause und Fortsetzen und stellt die Wikipedia unter `/wiki/` bereit, auch fürs Handy im WLAN.
 - **Android-App**: rechnet selbst auf dem Handy (llama.cpp ist eingebaut) oder findet einen PC im WLAN und nutzt dessen Rechenleistung für Chat und Agent. Jedes Gerät koppelt sich einmal mit dem sechsstelligen Code, der am PC steht; ohne Code ist vom Netz aus nichts erreichbar.
 
 ## Neue Modelle ohne Update
@@ -64,6 +65,7 @@ Ein Tag `v*` baut auf GitHub alles, auch die APK, und legt ein Release an (`.git
 | `app/catalog.go` | Katalog von GitHub, Zwischenspeicher |
 | `app/discover.go` | Beliebte Modelle von Hugging Face |
 | `app/workspace.go` | Werkzeuge des eingebauten Agents: lesen, schreiben, ändern, suchen, Befehle; Rückgängig |
+| `app/wiki.go` | Offline-Wikipedia: Kiwix-Katalog, Download mit Fortsetzen, kiwix-serve, Suche und Lesen für den Chat |
 | `app/pair.go` | Kopplung von Handy und anderen Geräten, PC-Suche im WLAN |
 | `app/android.go` | Android: DNS, Zertifikate, Handy-Chip |
 | `app/harness.go` | OpenCode installieren und im Projektordner starten |

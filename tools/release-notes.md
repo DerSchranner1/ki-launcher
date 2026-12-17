@@ -12,6 +12,8 @@ Die KI-Zentrale findet das beste lokale KI-Modell für deine Hardware, lädt es 
 | Android-Handy | `KI-Zentrale.apk` |
 | Nur ansehen, ohne Installation | `KI-Zentrale-Browser.html` |
 
+**Neu: Offline-Wikipedia.** Unter „Wissen“ wählst du Deutsch oder Englisch, mit Bildern (Deutsch etwa 50 GB), ohne Bilder (etwa 19 GB) oder nur die Einleitungen (etwa 5 GB). Die App zeigt vorher, wie viel Speicher frei ist und was danach übrig bleibt. Der Download lässt sich anhalten und setzt nach Abbrüchen fort. Im Chat kann das Modell dann in der Wikipedia nachschlagen und nennt die Artikel, die es gelesen hat. Die Pakete und das Leseprogramm kiwix-serve kommen von Kiwix.
+
 **Windows:** Doppelklick. Beim ersten Start meldet Windows eventuell „Der Computer wurde durch Windows geschützt“, weil das Programm nicht signiert ist: „Weitere Informationen“, dann „Trotzdem ausführen“. Im Cockpit auf „Mit einem Klick einrichten“ klicken. Danach startet das beste geladene Modell bei jedem Start von selbst.
 
 **Mac und Linux:** Datei ausführbar machen (`chmod +x`) und starten. Auf dem Mac beim ersten Mal per Rechtsklick „Öffnen“.

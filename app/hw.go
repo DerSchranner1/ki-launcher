@@ -43,6 +43,7 @@ type HW struct {
 	RAM        RAM      `json:"ram"`
 	GPUs       []GPU    `json:"gpus"`
 	DiskFreeGB float64  `json:"diskFreeGB"`
+	DiskTotGB  float64  `json:"diskTotalGB"`
 	Devices    []Device `json:"devices,omitempty"`
 	Detected   string   `json:"detected"`
 }
@@ -79,6 +80,7 @@ func (h *HWCache) Get(refresh bool) HW {
 		out.RAM.TotalGB, out.RAM.FreeGB = total, free
 	}
 	out.DiskFreeGB = diskFree(h.a.dataDir)
+	out.DiskTotGB = diskTotal(h.a.dataDir)
 	nvidiaFree(&out)
 	h.applyDevices(&out, refresh)
 	return out

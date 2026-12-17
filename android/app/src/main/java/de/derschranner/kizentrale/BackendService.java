@@ -105,6 +105,8 @@ public class BackendService extends Service {
         cmd.add(data.getAbsolutePath());
         cmd.add("--llama");
         cmd.add(lib + "/libllamaserver.so");
+        cmd.add("--kiwix");
+        cmd.add(lib + "/libkiwixserve.so");
         ProcessBuilder pb = new ProcessBuilder(cmd);
         pb.directory(data);
         pb.redirectErrorStream(true);
