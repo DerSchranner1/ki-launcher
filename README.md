@@ -1,4 +1,10 @@
+<div align="center">
+
+<img src="logo.svg" width="112" height="112" alt="Logo KI-Zentrale">
+
 # KI-Zentrale
+
+</div>
 
 Findet das beste lokale KI-Modell für die Hardware, die du gerade hast, lädt es mit einem Klick und startet einen eingebauten Coding-Agent dazu. Läuft auf Windows, Mac, Linux und Android, mit Grafikkarten von NVIDIA, AMD, Intel und Apple oder nur mit dem Prozessor.
 
