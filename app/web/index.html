@@ -77,7 +77,7 @@ main.wrap{padding-top:24px;padding-bottom:48px}
 <main class="wrap">
 <div class="banner" id="demobar" hidden>
   <span>Du nutzt die Browser-Version. Hardware kommt aus einer Vorlage, die du unter „Hardware und Einstellungen“ anpasst. Laden und Starten gehen nur im Programm. Chat und Coding-Agent kannst du hier als Vorführung ausprobieren.</span>
-  <a href="https://github.com/DerSchranner1/ki-launcher/releases/latest">Programm für Windows, Mac, Linux und Android</a>
+  <a href="https://github.com/Hiaselabs/ki-launcher/releases/latest">Programm für Windows, Mac, Linux und Android</a>
 </div>
 
 <style>
@@ -811,7 +811,7 @@ function agentTab(){
   const st=S.status?.server;const alias=st?.alias||'lokal';
   const a=S.agent||{};
   const steps=S.mode!=='app'
-    ?[`Lade das Programm von <a href="https://github.com/DerSchranner1/ki-launcher/releases/latest" style="color:var(--coi)">GitHub</a> und starte es.`,'Starte im Cockpit eine Empfehlung.','Komm hierher zurück, wähle deinen Projektordner und klick auf „OpenCode starten“.']
+    ?[`Lade das Programm von <a href="https://github.com/Hiaselabs/ki-launcher/releases/latest" style="color:var(--coi)">GitHub</a> und starte es.`,'Starte im Cockpit eine Empfehlung.','Komm hierher zurück, wähle deinen Projektordner und klick auf „OpenCode starten“.']
     :[a.opencode?`OpenCode ist installiert${a.version?' ('+esc(a.version)+')':''}.`:'OpenCode fehlt. <button id="oc-inst">OpenCode installieren</button> <span class="mute small">Lädt das fertige Programm, Node.js ist nicht nötig.</span>',
       st&&st.phase==='ready'?`Modell läuft: ${esc(st.label||st.repo)}.`:'Starte zuerst im Cockpit ein Modell.',
       `<label class="mute small" style="display:grid;gap:6px">Projektordner<input type="text" id="oc-dir" value="${esc(a.lastDir||'')}" placeholder="${S.status?.os==='windows'?'C:\\Users\\du\\projekte\\mein-projekt':'/home/du/projekte/mein-projekt'}"></label><div class="row" style="margin-top:8px"><button class="pri" id="oc-go" ${a.opencode&&st&&st.phase==='ready'?'':'disabled'}>OpenCode starten</button><span class="small" id="oc-msg"></span></div>`];
@@ -883,7 +883,7 @@ function dialog(html){$('#dlg-body').innerHTML=html+'<div class="acts"><button i
 async function start(mid,tag){
   const m=CAT.local.find(x=>x.id===mid);const q=m.quants.find(x=>x.tag===tag)||m.quants[0];const e=estimate(m,q);
   if(S.mode!=='app'){
-    dialog(`<h3>${esc(m.name)} starten</h3><p>Im Browser kann nichts installiert werden. Mit dem Programm reicht ein Klick. Hier kannst du den Ablauf im Zeitraffer ansehen und danach im Chat erleben, wie schnell das Modell schreiben würde.</p><div class="acts" style="margin:0 0 14px"><button class="pri" data-sim="${esc(m.id)}|${esc(q.tag)}">Vorführen</button></div><p>Ohne Programm geht es so:</p><ol><li>llama.cpp installieren: <code>winget install llama.cpp</code> (Windows) oder <code>brew install llama.cpp</code> (Mac).</li><li>Diesen Befehl ausführen. Er lädt ${gb(q.diskGB)} herunter und startet einen Server:</li></ol><div class="cmd"><code>${esc(cmdFor(e))}</code><button data-copy="${esc(cmdFor(e))}">Kopieren</button></div><p class="small">Danach erreichst du den Chat unter <code>http://127.0.0.1:8080</code>. Für OpenCode siehe „Coding-Agent“.</p><p class="small"><a href="https://github.com/DerSchranner1/ki-launcher/releases/latest" style="color:var(--coi)">KI-Zentrale herunterladen</a></p>`);
+    dialog(`<h3>${esc(m.name)} starten</h3><p>Im Browser kann nichts installiert werden. Mit dem Programm reicht ein Klick. Hier kannst du den Ablauf im Zeitraffer ansehen und danach im Chat erleben, wie schnell das Modell schreiben würde.</p><div class="acts" style="margin:0 0 14px"><button class="pri" data-sim="${esc(m.id)}|${esc(q.tag)}">Vorführen</button></div><p>Ohne Programm geht es so:</p><ol><li>llama.cpp installieren: <code>winget install llama.cpp</code> (Windows) oder <code>brew install llama.cpp</code> (Mac).</li><li>Diesen Befehl ausführen. Er lädt ${gb(q.diskGB)} herunter und startet einen Server:</li></ol><div class="cmd"><code>${esc(cmdFor(e))}</code><button data-copy="${esc(cmdFor(e))}">Kopieren</button></div><p class="small">Danach erreichst du den Chat unter <code>http://127.0.0.1:8080</code>. Für OpenCode siehe „Coding-Agent“.</p><p class="small"><a href="https://github.com/Hiaselabs/ki-launcher/releases/latest" style="color:var(--coi)">KI-Zentrale herunterladen</a></p>`);
     return;
   }
   if(!e.fits&&!confirm2(e))return;
