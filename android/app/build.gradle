@@ -3,11 +3,11 @@ plugins {
 }
 
 android {
-    namespace 'de.derschranner.kizentrale'
+    namespace 'io.github.hiaselabs.kizentrale'
     compileSdk 35
 
     defaultConfig {
-        applicationId 'de.derschranner.kizentrale'
+        applicationId 'io.github.hiaselabs.kizentrale'
         minSdk 28
         targetSdk 35
         versionCode((System.getenv('KIZ_VERSION_CODE') ?: '1') as int)

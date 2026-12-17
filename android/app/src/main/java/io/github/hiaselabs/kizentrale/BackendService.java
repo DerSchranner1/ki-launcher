@@ -1,4 +1,4 @@
-package de.derschranner.kizentrale;
+package io.github.hiaselabs.kizentrale;
 
 import android.app.Notification;
 import android.app.NotificationChannel;
@@ -29,7 +29,7 @@ import java.util.Map;
  */
 public class BackendService extends Service {
     static final int PORT = 7777;
-    static final String STOP = "de.derschranner.kizentrale.STOP";
+    static final String STOP = "io.github.hiaselabs.kizentrale.STOP";
     private static final String CHANNEL = "laufend";
 
     private static Process proc;
