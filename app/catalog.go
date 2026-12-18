@@ -13,7 +13,7 @@ import (
 
 // Der Katalog liegt im GitHub-Repo und wird bei jedem Start neu geholt.
 // So kommen neue Modelle dazu, ohne dass das Programm aktualisiert werden muss.
-const catalogURL = "https://raw.githubusercontent.com/DerSchranner1/ki-launcher/main/catalog/models.json"
+const catalogURL = "https://raw.githubusercontent.com/Hiaselabs/ki-launcher/main/catalog/models.json"
 
 type CatalogSvc struct {
 	mu     sync.Mutex

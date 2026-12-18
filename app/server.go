@@ -39,7 +39,8 @@ type Bench struct {
 
 // Server startet llama-server als Kindprozess und beobachtet ihn.
 type Server struct {
-	a *App
+	a   *App
+	key string
 
 	mu         sync.Mutex
 	gen        int
@@ -57,7 +58,10 @@ type Server struct {
 	sawLoad    bool
 }
 
-func NewServer(a *App) *Server { return &Server{a: a, phase: "idle"} }
+func NewServer(a *App) *Server { return &Server{a: a, phase: "idle", key: newToken()} }
+
+// Key ist der Schlüssel, mit dem nur die KI-Zentrale den llama-server ansprechen darf.
+func (s *Server) Key() string { return s.key }
 
 func (s *Server) Status() map[string]any {
 	s.mu.Lock()
@@ -214,7 +218,7 @@ func (s *Server) run(gen int, req StartReq, plain bool) {
 	if b := filepath.Base(bin); b == "llama" || b == "llama.exe" {
 		args = append(args, "serve")
 	}
-	args = append(args, "-hf", ref, "-c", fmt.Sprint(req.Ctx), "--host", "127.0.0.1", "--port", fmt.Sprint(port))
+	args = append(args, "-hf", ref, "-c", fmt.Sprint(req.Ctx), "--host", "127.0.0.1", "--port", fmt.Sprint(port), "--api-key", s.key)
 	if !plain {
 		alias := req.Alias
 		if alias == "" {
@@ -386,7 +390,10 @@ func (s *Server) benchmark(gen int, req StartReq, port int) {
 	prompt := strings.Repeat(para, 18) + "\nFasse den Text oben in eigenen Worten zusammen:\n"
 	body, _ := json.Marshal(map[string]any{"prompt": prompt, "n_predict": 128, "temperature": 0, "cache_prompt": false, "ignore_eos": true})
 	cl := &http.Client{Timeout: 10 * time.Minute}
-	resp, err := cl.Post(fmt.Sprintf("http://127.0.0.1:%d/completion", port), "application/json", bytes.NewReader(body))
+	breq, _ := http.NewRequest("POST", fmt.Sprintf("http://127.0.0.1:%d/completion", port), bytes.NewReader(body))
+	breq.Header.Set("Content-Type", "application/json")
+	breq.Header.Set("Authorization", "Bearer "+s.key)
+	resp, err := cl.Do(breq)
 	if err != nil {
 		return
 	}
@@ -440,6 +447,9 @@ func dirSize(dir string) int64 {
 
 // hfSize schätzt die Downloadgröße eines Repos (für Modelle außerhalb des Katalogs).
 func hfSize(repo, tag string) float64 {
+	if offline() {
+		return 0
+	}
 	cl := &http.Client{Timeout: 8 * time.Second}
 	req, _ := http.NewRequest("GET", "https://huggingface.co/api/models/"+repo+"?blobs=true", nil)
 	req.Header.Set("User-Agent", "KI-Zentrale/"+version)

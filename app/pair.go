@@ -3,6 +3,7 @@ package main
 import (
 	"context"
 	"crypto/rand"
+	"crypto/sha256"
 	"crypto/subtle"
 	"encoding/hex"
 	"encoding/json"
@@ -34,14 +35,36 @@ func newToken() string {
 	return hex.EncodeToString(b)
 }
 
-func (a *App) pairCode() string {
-	code := a.state.Get().PairCode
-	if code == "" {
-		code = newCode()
-		a.state.Update(func(s *State) { s.PairCode = code })
-	}
-	return code
+// Gerät, das sich mit dem Code gekoppelt hat. Gespeichert wird nur der Hash des Tokens.
+type PairedDevice struct {
+	ID       string `json:"id"`
+	Hash     string `json:"hash"`
+	Name     string `json:"name"`
+	Created  string `json:"created"`
+	LastSeen string `json:"lastSeen"`
 }
+
+const codeTTL = 10 * time.Minute
+
+func hashToken(t string) string {
+	h := sha256.Sum256([]byte("kiz:" + t))
+	return hex.EncodeToString(h[:])
+}
+
+// pairCode liefert den aktuellen Kopplungscode. Er gilt zehn Minuten und nur für ein Gerät.
+func (a *App) pairCode() (string, time.Time) {
+	st := a.state.Get()
+	at, _ := time.Parse(time.RFC3339, st.PairCodeAt)
+	if st.PairCode == "" || time.Since(at) > codeTTL {
+		code, now := newCode(), time.Now()
+		a.state.Update(func(s *State) { s.PairCode, s.PairCodeAt = code, now.Format(time.RFC3339) })
+		return code, now.Add(codeTTL)
+	}
+	return st.PairCode, at.Add(codeTTL)
+}
+
+var lastSeenMu sync.Mutex
+var lastSeenAt = map[string]time.Time{}
 
 func (a *App) tokenOK(r *http.Request) bool {
 	t := ""
@@ -54,12 +77,66 @@ func (a *App) tokenOK(r *http.Request) bool {
 	if len(t) < 32 {
 		return false
 	}
-	for _, k := range a.state.Get().Tokens {
-		if subtle.ConstantTimeCompare([]byte(k), []byte(t)) == 1 {
+	hash := hashToken(t)
+	for _, d := range a.state.Get().Devices {
+		if subtle.ConstantTimeCompare([]byte(d.Hash), []byte(hash)) == 1 {
+			// „zuletzt gesehen“ höchstens einmal pro Minute speichern
+			lastSeenMu.Lock()
+			due := time.Since(lastSeenAt[d.ID]) > time.Minute
+			if due {
+				lastSeenAt[d.ID] = time.Now()
+			}
+			lastSeenMu.Unlock()
+			if due {
+				id := d.ID
+				a.state.Update(func(s *State) {
+					for i := range s.Devices {
+						if s.Devices[i].ID == id {
+							s.Devices[i].LastSeen = time.Now().Format(time.RFC3339)
+						}
+					}
+				})
+			}
 			return true
 		}
 	}
 	return false
+}
+
+func deviceName(ua string) string {
+	l := strings.ToLower(ua)
+	switch {
+	case strings.Contains(l, "android"):
+		return "Android-Handy"
+	case strings.Contains(l, "iphone"):
+		return "iPhone"
+	case strings.Contains(l, "ipad"):
+		return "iPad"
+	case strings.Contains(l, "windows"):
+		return "Windows-PC"
+	case strings.Contains(l, "mac os"):
+		return "Mac"
+	case strings.Contains(l, "linux"):
+		return "Linux-Rechner"
+	}
+	return "Gerät"
+}
+
+// privateAddr: Zugriff über die Freigabe nur aus dem eigenen Netz (privat, Link-local, Tailscale/CGNAT).
+func privateAddr(remote string) bool {
+	host, _, err := net.SplitHostPort(remote)
+	if err != nil {
+		host = remote
+	}
+	ip := net.ParseIP(host)
+	if ip == nil {
+		return false
+	}
+	if ip.IsLoopback() || ip.IsPrivate() || ip.IsLinkLocalUnicast() {
+		return true
+	}
+	_, cgnat, _ := net.ParseCIDR("100.64.0.0/10")
+	return cgnat.Contains(ip)
 }
 
 type pairLimiter struct {
@@ -81,12 +158,13 @@ func (a *App) apiPair(w http.ResponseWriter, r *http.Request) {
 	plim.mu.Lock()
 	if time.Now().Before(plim.until) {
 		plim.mu.Unlock()
-		writeJSON(w, 429, map[string]any{"error": "Zu viele falsche Versuche. Warte ein paar Minuten."})
+		writeJSON(w, 429, map[string]any{"error": "Zu viele falsche Versuche. Warte fünf Minuten."})
 		return
 	}
 	plim.mu.Unlock()
 	code := strings.TrimSpace(strings.ReplaceAll(req.Code, " ", ""))
-	if subtle.ConstantTimeCompare([]byte(code), []byte(a.pairCode())) != 1 {
+	cur, _ := a.pairCode()
+	if subtle.ConstantTimeCompare([]byte(code), []byte(cur)) != 1 {
 		plim.mu.Lock()
 		now := time.Now()
 		keep := plim.fails[:0]
@@ -101,28 +179,46 @@ func (a *App) apiPair(w http.ResponseWriter, r *http.Request) {
 			plim.fails = nil
 		}
 		plim.mu.Unlock()
-		writeJSON(w, 403, map[string]any{"error": "Falscher Code. Er steht am PC unter „Hardware und Einstellungen“."})
+		writeJSON(w, 403, map[string]any{"error": "Falscher oder abgelaufener Code. Der aktuelle Code steht am PC unter „Hardware und Einstellungen“."})
 		return
 	}
 	tok := newToken()
+	name := deviceName(r.UserAgent())
+	now := time.Now().Format(time.RFC3339)
 	a.state.Update(func(s *State) {
-		s.Tokens = append(s.Tokens, tok)
-		if len(s.Tokens) > 12 {
-			s.Tokens = s.Tokens[len(s.Tokens)-12:]
+		s.Devices = append(s.Devices, PairedDevice{ID: newToken()[:12], Hash: hashToken(tok), Name: name, Created: now, LastSeen: now})
+		if len(s.Devices) > 12 {
+			s.Devices = s.Devices[len(s.Devices)-12:]
 		}
+		s.PairCode, s.PairCodeAt = "", "" // Code ist verbraucht, der nächste wird neu erzeugt
 	})
 	http.SetCookie(w, &http.Cookie{Name: "kiz_t", Value: tok, Path: "/", MaxAge: 400 * 24 * 3600, HttpOnly: true, SameSite: http.SameSiteStrictMode})
-	writeJSON(w, 200, map[string]any{"ok": true})
+	writeJSON(w, 200, map[string]any{"ok": true, "name": name})
 }
 
+// apiPairReset meldet alle Geräte ab (oder mit id nur eines) und erzeugt einen neuen Code.
 func (a *App) apiPairReset(w http.ResponseWriter, r *http.Request) {
-	if r.Method != "POST" {
-		writeJSON(w, 405, map[string]any{"error": "POST erwartet"})
+	var req struct {
+		ID string `json:"id"`
+	}
+	if !readJSON(w, r, &req) {
 		return
 	}
-	code := newCode()
-	a.state.Update(func(s *State) { s.PairCode = code; s.Tokens = nil })
-	writeJSON(w, 200, map[string]any{"ok": true, "code": code})
+	a.state.Update(func(s *State) {
+		if req.ID == "" {
+			s.Devices = nil
+			s.PairCode, s.PairCodeAt = "", ""
+			return
+		}
+		keep := s.Devices[:0]
+		for _, d := range s.Devices {
+			if d.ID != req.ID {
+				keep = append(keep, d)
+			}
+		}
+		s.Devices = keep
+	})
+	writeJSON(w, 200, map[string]any{"ok": true})
 }
 
 // ---------- PCs im Heimnetz finden (UDP) ----------

@@ -1,4 +1,4 @@
-package de.derschranner.kizentrale;
+package io.github.hiaselabs.kizentrale;
 
 import android.app.Notification;
 import android.app.NotificationChannel;
@@ -19,6 +19,7 @@ import java.io.File;
 import java.io.FileOutputStream;
 import java.io.InputStream;
 import java.net.InetAddress;
+import java.security.SecureRandom;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
@@ -29,11 +30,26 @@ import java.util.Map;
  */
 public class BackendService extends Service {
     static final int PORT = 7777;
-    static final String STOP = "de.derschranner.kizentrale.STOP";
+    static final String STOP = "io.github.hiaselabs.kizentrale.STOP";
     private static final String CHANNEL = "laufend";
 
     private static Process proc;
     private PowerManager.WakeLock lock;
+
+    /** Geheimnis dieser Installation: Nur die eigene Oberfläche darf das Backend auf 127.0.0.1 ansprechen, andere Apps nicht. */
+    static String localToken(Context c) {
+        android.content.SharedPreferences p = c.getSharedPreferences("kiz", Context.MODE_PRIVATE);
+        String t = p.getString("local", null);
+        if (t == null || t.length() < 32) {
+            byte[] b = new byte[24];
+            new SecureRandom().nextBytes(b);
+            StringBuilder sb = new StringBuilder();
+            for (byte x : b) sb.append(String.format("%02x", x));
+            t = sb.toString();
+            p.edit().putString("local", t).commit();
+        }
+        return t;
+    }
 
     static boolean running() {
         if (proc == null) return false;
@@ -118,6 +134,7 @@ public class BackendService extends Service {
         if (Build.VERSION.SDK_INT >= 31) env.put("KIZ_SOC", Build.SOC_MANUFACTURER + " " + Build.SOC_MODEL);
         else env.put("KIZ_SOC", Build.HARDWARE);
         env.put("KIZ_DNS", dnsServers());
+        env.put("KIZ_LOCAL_TOKEN", localToken(this));
         proc = pb.start();
         final Process p = proc;
         Thread t = new Thread(() -> drain(p.getInputStream()), "backend-log");

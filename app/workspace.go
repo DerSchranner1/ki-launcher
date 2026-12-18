@@ -634,7 +634,13 @@ func (a *App) wsRootOK(root string) bool {
 	return false
 }
 
+var errNoAgentHere = "Auf dem Handy arbeitet der Coding-Agent nicht. Verbinde dich im Cockpit mit deinem PC, dann läuft er dort."
+
 func (a *App) apiWsOpen(w http.ResponseWriter, r *http.Request) {
+	if platformName() == "android" {
+		writeJSON(w, 400, map[string]any{"error": errNoAgentHere})
+		return
+	}
 	var req struct {
 		Folder string `json:"folder"`
 	}
@@ -689,6 +695,10 @@ func isTooBroad(abs string) bool {
 }
 
 func (a *App) apiWsTool(w http.ResponseWriter, r *http.Request) {
+	if platformName() == "android" {
+		writeJSON(w, 400, map[string]any{"error": errNoAgentHere})
+		return
+	}
 	var req struct {
 		Root string         `json:"root"`
 		Tool string         `json:"tool"`

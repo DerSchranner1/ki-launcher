@@ -239,7 +239,7 @@ func (r *Runtime) Ensure(minBuild int, progress func(float64)) (string, error) {
 	curNum := buildNum(r.ver)
 	r.mu.Unlock()
 
-	need := cur == "" || (minBuild > 0 && curNum < minBuild) || time.Since(curAt) > 7*24*time.Hour
+	need := cur == "" || (minBuild > 0 && curNum < minBuild) || (time.Since(curAt) > 7*24*time.Hour && !offline())
 	if !need {
 		return cur, nil
 	}

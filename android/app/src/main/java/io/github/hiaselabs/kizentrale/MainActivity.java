@@ -1,4 +1,4 @@
-package de.derschranner.kizentrale;
+package io.github.hiaselabs.kizentrale;
 
 import android.Manifest;
 import android.app.Activity;
@@ -36,7 +36,7 @@ import java.nio.charset.StandardCharsets;
  * oder, nach dem Verbinden, von einem PC im WLAN.
  */
 public class MainActivity extends Activity {
-    static final String FINISH = "de.derschranner.kizentrale.FINISH";
+    static final String FINISH = "io.github.hiaselabs.kizentrale.FINISH";
     private static final String HOME = "http://127.0.0.1:" + BackendService.PORT + "/";
 
     private WebView web;
@@ -133,6 +133,9 @@ public class MainActivity extends Activity {
             registerReceiver(finish, new IntentFilter(FINISH));
         }
 
+        // Geheimnis als Cookie für die eigene Oberfläche, bevor sie geladen wird
+        CookieManager.getInstance().setCookie("http://127.0.0.1:" + BackendService.PORT, "kiz_l=" + BackendService.localToken(this) + "; Path=/; HttpOnly; SameSite=Strict");
+        CookieManager.getInstance().flush();
         startForegroundService(new Intent(this, BackendService.class));
         showStatus("Die KI-Zentrale startet …");
         waitForBackend();
@@ -166,7 +169,7 @@ public class MainActivity extends Activity {
         new Thread(() -> {
             long until = System.currentTimeMillis() + 40_000;
             while (System.currentTimeMillis() < until) {
-                if (ping()) {
+                if (ping(BackendService.localToken(this))) {
                     ui.post(() -> {
                         if (!loaded) {
                             loaded = true;
@@ -186,9 +189,10 @@ public class MainActivity extends Activity {
         }, "warten").start();
     }
 
-    private static boolean ping() {
+    private static boolean ping(String tok) {
         try {
             HttpURLConnection c = (HttpURLConnection) new URL(HOME + "api/status").openConnection();
+            c.setRequestProperty("Cookie", "kiz_l=" + tok);
             c.setConnectTimeout(800);
             c.setReadTimeout(1500);
             int code = c.getResponseCode();

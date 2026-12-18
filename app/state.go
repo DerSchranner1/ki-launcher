@@ -7,15 +7,17 @@ import (
 )
 
 type State struct {
-	Settings map[string]any      `json:"settings"`
-	Calib    []map[string]any    `json:"calib"`
-	Snap     map[string]any      `json:"snap"`
-	LAN      bool                `json:"lan"`
-	LastDir  string              `json:"lastDir"`
-	Recent   []string            `json:"recent"`
-	PairCode string              `json:"pairCode"`
-	Tokens   []string            `json:"tokens"`
-	Wiki     map[string]WikiMeta `json:"wiki,omitempty"`
+	Settings   map[string]any      `json:"settings"`
+	Calib      []map[string]any    `json:"calib"`
+	Snap       map[string]any      `json:"snap"`
+	LAN        bool                `json:"lan"`
+	LastDir    string              `json:"lastDir"`
+	Recent     []string            `json:"recent"`
+	PairCode   string              `json:"pairCode"`
+	PairCodeAt string              `json:"pairCodeAt"`
+	Devices    []PairedDevice      `json:"devices"`
+	Offline    bool                `json:"offline"`
+	Wiki       map[string]WikiMeta `json:"wiki,omitempty"`
 }
 
 type Store struct {
@@ -53,7 +55,7 @@ func (st *Store) Update(f func(*State)) {
 	}
 	b, _ := json.MarshalIndent(st.s, "", "  ")
 	tmp := st.path + ".tmp"
-	if os.WriteFile(tmp, b, 0o644) == nil {
+	if os.WriteFile(tmp, b, 0o600) == nil {
 		os.Rename(tmp, st.path)
 	}
 }

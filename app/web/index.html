@@ -77,7 +77,7 @@ main.wrap{padding-top:24px;padding-bottom:48px}
 <main class="wrap">
 <div class="banner" id="demobar" hidden>
   <span>Du nutzt die Browser-Version. Hardware kommt aus einer Vorlage, die du unter „Hardware und Einstellungen“ anpasst. Laden und Starten gehen nur im Programm. Chat und Coding-Agent kannst du hier als Vorführung ausprobieren.</span>
-  <a href="https://github.com/DerSchranner1/ki-launcher/releases/latest">Programm für Windows, Mac, Linux und Android</a>
+  <a href="https://github.com/Hiaselabs/ki-launcher/releases/latest">Programm für Windows, Mac, Linux und Android</a>
 </div>
 
 <style>
@@ -437,6 +437,18 @@ input[type=range]{width:100%;accent-color:var(--co);min-height:44px}
         <label class="check"><input type="checkbox" id="lan-on"> Im Heimnetz freigeben</label>
         <div id="lan-url" class="small" style="margin-top:8px"></div>
       </div>
+      <div id="privacy">
+        <h3 style="margin-top:22px">Datenschutz</h3>
+        <p class="small" style="margin:0 0 8px">Chats, Dateien und Befehle des Agents, Wikipedia-Suchen und deine Einstellungen bleiben auf deinem Gerät. Es gibt kein Konto und keine Statistik.</p>
+        <p class="small mute" style="margin:0 0 6px">Verbindungen ins Internet gibt es nur zu diesen Diensten. Sie sehen dabei deine IP-Adresse, wie bei jedem Download:</p>
+        <ul class="small mute" style="margin:0 0 10px;padding-left:18px">
+          <li>GitHub: Modellkatalog beim Start, llama.cpp höchstens einmal pro Woche</li>
+          <li>Hugging Face: die Modelle, die du lädst, und die Liste beliebter Modelle</li>
+          <li>Kiwix: Wikipedia-Liste und -Pakete, nur unter „Wissen“</li>
+          <li>opencode.ai und npm: nur wenn du OpenCode installierst</li>
+        </ul>
+        <label class="check"><input type="checkbox" id="offline"> Offline-Modus: keine automatischen Verbindungen. Downloads, die du selbst startest, laufen weiter.</label>
+      </div>
       <div id="localm" hidden>
         <h3 style="margin-top:22px">Geladene Modelle</h3>
         <div id="localm-list"></div>
@@ -482,7 +494,7 @@ let CAT; try{CAT=JSON.parse($('#catalog-data').textContent)}catch(e){CAT=null}
 const S={mode:'demo',settings:{ctx:32768,reserve:3,tight:false},calib:[],snap:null,prevSnap:null,hwRaw:null,preset:'laptop',custom:null,status:null,task:'bugfix',open:{},disc:[],local:[],agent:null,chat:[],chatBusy:false};
 
 const PRESETS={
-  handy:{label:'Handy: Snapdragon 8 Gen 3, 12 GB, 512 GB Speicher',cpu:{name:'Snapdragon 8 Gen 3',cores:8},ram:{totalGB:12,freeGB:5,type:'LPDDR5X',bwGBs:76.8},gpus:[],diskFreeGB:190,diskTotalGB:512},
+  handy:{label:'Handy: Snapdragon 8 Gen 3, 12 GB, 512 GB Speicher',os:'android',cpu:{name:'Snapdragon 8 Gen 3',cores:8},ram:{totalGB:12,freeGB:5,type:'LPDDR5X',bwGBs:76.8},gpus:[],diskFreeGB:190,diskTotalGB:512},
   laptop:{label:'Laptop: i7-13700H, 32 GB, Iris Xe',cpu:{name:'Intel Core i7-13700H',cores:14},ram:{totalGB:32,freeGB:22,type:"DDR5",mts:4800,modules:2},gpus:[{name:"Intel Iris Xe Graphics",integrated:true}],diskFreeGB:300},
   pc:{label:'PC: i7-7700K, RX 580 8 GB, 16 GB RAM',cpu:{name:'Intel Core i7-7700K',cores:4},ram:{totalGB:16,freeGB:10,type:'DDR4',mts:2400,modules:2},gpus:[{name:'AMD Radeon RX 580',vramGB:8,vramFreeGB:7.5}],diskFreeGB:200},
   pc3090:{label:'PC: i7-7700K mit gebrauchter RTX 3090, 16 GB RAM',cpu:{name:'Intel Core i7-7700K',cores:4},ram:{totalGB:16,freeGB:10,type:'DDR4',mts:2400,modules:2},gpus:[{name:'NVIDIA GeForce RTX 3090',vramGB:24,vramFreeGB:23.3}],diskFreeGB:200},
@@ -532,7 +544,11 @@ function hwNorm(raw){
       bw:sp?sp.bw:(uni?bw:Math.max(150,(pick.vramGB||4)*25)),tf:sp?sp.tf:(uni?0.8:4),eff:sp?sp.eff:0.55,known:!!sp};
     if(apple)bw=gpu.bw; else if(uni)gpu.bw=Math.min(gpu.bw,bw||gpu.bw);
   }
-  return {cpu:{name:cpu.name||'Unbekannter Prozessor',cores:cpu.cores||4},ram:{totalGB:ram.totalGB||16,freeGB:ram.freeGB??(ram.totalGB||16)*0.6,type:type||'DDR4',bw},gpu,diskFreeGB:r.diskFreeGB,diskTotalGB:r.diskTotalGB,os:r.os||''};
+  // Android hält absichtlich wenig RAM frei und beendet Hintergrund-Apps erst, wenn eine App Platz braucht.
+  // Nutzbar ist deshalb mehr als „frei“: alles außer dem, was System und Vordergrund brauchen.
+  const tot=ram.totalGB||16,measured=ram.freeGB??tot*0.6,android=(r.os||'')==='android';
+  const free=android?Math.max(measured,tot-Math.max(3.5,tot*0.4)):measured;
+  return {cpu:{name:cpu.name||'Unbekannter Prozessor',cores:cpu.cores||4},ram:{totalGB:tot,freeGB:free,availGB:measured,android,type:type||'DDR4',bw},gpu,diskFreeGB:r.diskFreeGB,diskTotalGB:r.diskTotalGB,os:r.os||''};
 }
 function curRaw(){
   if(S.mode==='app'&&S.hwRaw&&!S.whatIf)return S.hwRaw;
@@ -633,7 +649,8 @@ function mach(){
   $('#mach').innerHTML=[
     `<span class="chip">${S.mode==='app'?'Verbunden mit diesem Rechner':'Browser-Version'}</span>`,
     `<span>${esc(h.cpu.name)}</span>`,
-    `<span class="num">${f0(h.ram.totalGB)} GB RAM, ${f1(h.ram.freeGB)} GB frei</span>`,
+    h.ram.android?`<span class="num" title="Android zeigt ${f1(h.ram.availGB)} GB als frei. Für ein Modell beendet Android Hintergrund-Apps, deshalb ist mehr nutzbar.">${f0(h.ram.totalGB)} GB RAM, bis ${f1(h.ram.freeGB)} GB nutzbar</span>`:`<span class="num">${f0(h.ram.totalGB)} GB RAM, ${f1(h.ram.freeGB)} GB frei</span>`,
+    S.status?.lan?.on&&!S.status?.remote?'<span class="chip">Im Heimnetz freigegeben</span>':'',
     g?`<span>${esc(g.name)}${g.unified?'':', '+f0(g.vramGB)+' GB'}</span>`:'<span>Keine Grafikkarte</span>'
   ].join('');
 }
@@ -811,7 +828,7 @@ function agentTab(){
   const st=S.status?.server;const alias=st?.alias||'lokal';
   const a=S.agent||{};
   const steps=S.mode!=='app'
-    ?[`Lade das Programm von <a href="https://github.com/DerSchranner1/ki-launcher/releases/latest" style="color:var(--coi)">GitHub</a> und starte es.`,'Starte im Cockpit eine Empfehlung.','Komm hierher zurück, wähle deinen Projektordner und klick auf „OpenCode starten“.']
+    ?[`Lade das Programm von <a href="https://github.com/Hiaselabs/ki-launcher/releases/latest" style="color:var(--coi)">GitHub</a> und starte es.`,'Starte im Cockpit eine Empfehlung.','Komm hierher zurück, wähle deinen Projektordner und klick auf „OpenCode starten“.']
     :[a.opencode?`OpenCode ist installiert${a.version?' ('+esc(a.version)+')':''}.`:'OpenCode fehlt. <button id="oc-inst">OpenCode installieren</button> <span class="mute small">Lädt das fertige Programm, Node.js ist nicht nötig.</span>',
       st&&st.phase==='ready'?`Modell läuft: ${esc(st.label||st.repo)}.`:'Starte zuerst im Cockpit ein Modell.',
       `<label class="mute small" style="display:grid;gap:6px">Projektordner<input type="text" id="oc-dir" value="${esc(a.lastDir||'')}" placeholder="${S.status?.os==='windows'?'C:\\Users\\du\\projekte\\mein-projekt':'/home/du/projekte/mein-projekt'}"></label><div class="row" style="margin-top:8px"><button class="pri" id="oc-go" ${a.opencode&&st&&st.phase==='ready'?'':'disabled'}>OpenCode starten</button><span class="small" id="oc-msg"></span></div>`];
@@ -849,11 +866,18 @@ function settingsTab(){
   $('#cal-list').innerHTML=mine.length?`<table><tbody>${mine.slice(-6).reverse().map(c=>`<tr><td>${esc(c.name||c.model)}</td><td class="r num">${tps(c.gen)} statt ${tps(c.est)} t/s</td><td class="mute small">${new Date(c.date).toLocaleDateString('de-DE')}</td></tr>`).join('')}</tbody></table>`:'';
   $('#cat-info').innerHTML=`Stand <b>${esc(CAT.version)}</b>, ${CAT.local.length} lokale und ${CAT.cloud.length} Cloud-Modelle. Quelle: ${esc(S.catSource||'in die Seite eingebaut')}.`;
   $('#cat-reload').hidden=!app;
-  $('#lan').hidden=!app;$('#localm').hidden=!app;
+  $('#lan').hidden=!app||S.status?.remote;$('#localm').hidden=!app;$('#offline').disabled=!app||S.status?.remote;
   if(app){
     $('#lan-on').checked=!!S.status?.lan?.on;
+    $('#offline').checked=!!S.status?.state?.offline;
     const ln=S.status?.lan||{};
-    $('#lan-url').innerHTML=ln.on?`<p style="margin:0">Kopplungscode: <b class="num" style="font-size:26px;letter-spacing:.12em;font-family:var(--hd)">${esc(ln.code||'')}</b></p><p class="mute" style="margin:4px 0 0">Adresse im Browser: <b>${esc(ln.url||'')}</b>. ${ln.paired?`${ln.paired} Gerät${ln.paired===1?'':'e'} gekoppelt.`:'Noch kein Gerät gekoppelt.'}</p>${ln.paired?'<button id="pair-reset" style="margin-top:8px;min-height:36px">Neuen Code, alle Geräte abmelden</button>':''}`:'';
+    const left=ln.codeUntil?Math.max(0,Math.round((new Date(ln.codeUntil)-Date.now())/60000)):0;
+    const when=t=>{if(!t)return '';const d=new Date(t),m=(Date.now()-d)/60000;return m<2?'gerade eben':m<60?`vor ${Math.round(m)} min`:m<1440?`vor ${Math.round(m/60)} h`:d.toLocaleDateString('de-DE')};
+    const devs=ln.devices||[];
+    $('#lan-url').innerHTML=ln.on?`<p style="margin:0">Kopplungscode: <b class="num" style="font-size:26px;letter-spacing:.12em;font-family:var(--hd)">${esc(ln.code||'')}</b> <span class="mute">gilt noch ${left} min und nur für ein Gerät</span></p>
+      <p class="mute" style="margin:4px 0 0">Adresse im Browser: <b>${esc(ln.url||'')}</b>. Zugriff nur aus dem eigenen Netz.</p>
+      <h3 style="margin:16px 0 6px;font-size:15px">Gekoppelte Geräte</h3>
+      ${devs.length?`<table><tbody>${devs.map(d=>`<tr><td>${esc(d.name)}</td><td class="mute">zuletzt ${esc(when(d.lastSeen))}</td><td class="r"><button style="min-height:36px" data-unpair="${esc(d.id)}">Abmelden</button></td></tr>`).join('')}</tbody></table><button id="pair-reset" style="margin-top:8px;min-height:36px">Alle abmelden</button>`:'<p class="mute" style="margin:0">Noch keins.</p>'}`:'';
     $('#localm-list').innerHTML=S.local.length?`<table><tbody>${S.local.map(l=>`<tr><td>${esc(l.name)}</td><td class="r num">${gb(l.sizeGB)}</td><td><button style="min-height:36px" data-del="${esc(l.key)}">Löschen</button></td></tr>`).join('')}</tbody></table>`:'<p class="mute small">Noch nichts geladen.</p>';
   }
 }
@@ -883,7 +907,7 @@ function dialog(html){$('#dlg-body').innerHTML=html+'<div class="acts"><button i
 async function start(mid,tag){
   const m=CAT.local.find(x=>x.id===mid);const q=m.quants.find(x=>x.tag===tag)||m.quants[0];const e=estimate(m,q);
   if(S.mode!=='app'){
-    dialog(`<h3>${esc(m.name)} starten</h3><p>Im Browser kann nichts installiert werden. Mit dem Programm reicht ein Klick. Hier kannst du den Ablauf im Zeitraffer ansehen und danach im Chat erleben, wie schnell das Modell schreiben würde.</p><div class="acts" style="margin:0 0 14px"><button class="pri" data-sim="${esc(m.id)}|${esc(q.tag)}">Vorführen</button></div><p>Ohne Programm geht es so:</p><ol><li>llama.cpp installieren: <code>winget install llama.cpp</code> (Windows) oder <code>brew install llama.cpp</code> (Mac).</li><li>Diesen Befehl ausführen. Er lädt ${gb(q.diskGB)} herunter und startet einen Server:</li></ol><div class="cmd"><code>${esc(cmdFor(e))}</code><button data-copy="${esc(cmdFor(e))}">Kopieren</button></div><p class="small">Danach erreichst du den Chat unter <code>http://127.0.0.1:8080</code>. Für OpenCode siehe „Coding-Agent“.</p><p class="small"><a href="https://github.com/DerSchranner1/ki-launcher/releases/latest" style="color:var(--coi)">KI-Zentrale herunterladen</a></p>`);
+    dialog(`<h3>${esc(m.name)} starten</h3><p>Im Browser kann nichts installiert werden. Mit dem Programm reicht ein Klick. Hier kannst du den Ablauf im Zeitraffer ansehen und danach im Chat erleben, wie schnell das Modell schreiben würde.</p><div class="acts" style="margin:0 0 14px"><button class="pri" data-sim="${esc(m.id)}|${esc(q.tag)}">Vorführen</button></div><p>Ohne Programm geht es so:</p><ol><li>llama.cpp installieren: <code>winget install llama.cpp</code> (Windows) oder <code>brew install llama.cpp</code> (Mac).</li><li>Diesen Befehl ausführen. Er lädt ${gb(q.diskGB)} herunter und startet einen Server:</li></ol><div class="cmd"><code>${esc(cmdFor(e))}</code><button data-copy="${esc(cmdFor(e))}">Kopieren</button></div><p class="small">Danach erreichst du den Chat unter <code>http://127.0.0.1:8080</code>. Für OpenCode siehe „Coding-Agent“.</p><p class="small"><a href="https://github.com/Hiaselabs/ki-launcher/releases/latest" style="color:var(--coi)">KI-Zentrale herunterladen</a></p>`);
     return;
   }
   if(!e.fits&&!confirm2(e))return;
@@ -916,6 +940,7 @@ document.addEventListener('click',async ev=>{
   if(t.id==='ag-open'){await agOpen($('#ag-dir').value.trim());return}
   if(t.dataset.agdir){await agOpen(t.dataset.agdir);return}
   if(t.id==='pair-reset'){try{await api('/api/pair/reset',{});await poll(true);settingsTab()}catch(e){dialog(`<p>${esc(e.message)}</p>`)}return}
+  if(t.dataset.unpair){try{await api('/api/pair/reset',{id:t.dataset.unpair});await poll(true);settingsTab()}catch(e){dialog(`<p>${esc(e.message)}</p>`)}return}
   if(t.id==='peers-find'){await findPeers();return}
   if(t.id==='ag-new'){AG.items=[];AG.msgs=[];AG.stats=null;agRender();$('#ag-in').focus();return}
   if(t.id==='ag-close'){AG.root=null;AG.items=[];AG.msgs=[];AG.changed=[];agRender();return}
@@ -959,6 +984,7 @@ $('#calform').addEventListener('submit',ev=>{
   S.calib.push({hw:hwKey(),model:m.id,name:m.name,tag:e.q.tag,gen:v,est:e.rawGen,date:new Date().toISOString()});
   $('#cal-v').value='';persist();render();
 });
+$('#offline').addEventListener('change',async e=>{try{await api('/api/settings',{offline:e.target.checked});await poll(true)}catch(x){dialog(`<p>${esc(x.message)}</p>`)}settingsTab()});
 $('#lan-on')?.addEventListener('change',async e=>{try{await api('/api/settings',{lan:e.target.checked});await poll(true)}catch(x){dialog(`<p>${esc(x.message)}</p>`)}settingsTab()});
 $('#compose').addEventListener('submit',async ev=>{
   ev.preventDefault();const txt=$('#ci').value.trim();if(!txt||S.chatBusy)return;
@@ -1061,7 +1087,7 @@ function oneClick(){
   const an=S.autoNote;
   const note=an?`<p class="note">Gestartet wurde ${esc(an.using.m.name)}, weil es schon geladen war. Besser wäre ${esc(an.better.m.name)} (${gb(an.better.q.diskGB)} Download). <button data-start="${esc(an.better.m.id)}|${esc(an.better.q.tag)}" style="min-height:36px;margin-left:6px">Jetzt laden</button></p>`:'';
   box.innerHTML=`<div>
-    <p class="role" style="margin:0 0 8px">Empfehlung für ${app?'diesen Rechner':'diese Hardware'}, mit ${f1(HW.ram.freeGB)} GB freiem Speicher</p>
+    <p class="role" style="margin:0 0 8px">Empfehlung für ${app?'diesen Rechner':'diese Hardware'}, mit ${f1(HW.ram.freeGB)} GB ${HW.ram.android?'nutzbarem':'freiem'} Speicher</p>
     <h2>${esc(e.m.name)} ist gerade das beste Modell für dich</h2>
     <p class="lead">Intelligenz ${e.idx==null?'–':f0(e.idx)}, etwa ${tps(e.gen)} Tokens pro Sekunde, ein Bugfix mit dem Agent dauert rund ${dur(taskTime(e,bug))}. Läuft offline und kostet nichts pro Aufgabe.</p>
     <div class="acts">${btn}<span class="sub">${sub}</span></div>${note}
@@ -1163,6 +1189,8 @@ function agRender(){
 function agProj(){
   const box=$('#ag-proj');
   if(AG.demo){box.innerHTML=`<div><b>Beispielprojekt „rechnung“</b> <span class="badge">Vorführung</span><p class="mute small" style="margin:4px 0 0">Ein kleines Python-Projekt mit einem Fehler und Tests. Wähl eine Aufgabe:</p></div><div class="scen">${DEMO.map((d,i)=>`<button data-scen="${i}" ${AG.busy?'disabled':''}>${esc(d.title)}</button>`).join('')}</div>`;return}
+  if(S.status?.os==='android'&&!S.status?.remote){const pc=(S.peers||[])[0];
+    box.innerHTML=`<p style="margin:0">Auf dem Handy arbeitet der Coding-Agent nicht, hier gibt es keine Projekte. Er läuft auf deinem PC: Dort unter „Hardware und Einstellungen“ die Freigabe einschalten, dann hier verbinden.</p>${pc?`<div class="acts" style="margin-top:10px"><a class="btn pri" href="${esc(pc.url)}">Mit ${esc(pc.name||'PC')} verbinden</a></div>`:'<p class="mute small" style="margin:8px 0 0">Gerade ist kein PC im WLAN zu sehen.</p>'}`;return}
   if(!AG.root){
     const rec=S.status?.state?.recent||[];const os=S.status?.os;
     box.innerHTML=`<label class="small mute" for="ag-dir">Projektordner</label><div class="row"><input type="text" id="ag-dir" value="${esc(S.agent?.lastDir||'')}" placeholder="${os==='windows'?'C:\\Users\\du\\projekte\\mein-projekt':'/home/du/projekte/mein-projekt'}">${os!=='android'?'<button id="ag-pick">Ordner wählen</button>':''}<button class="pri" id="ag-open">Öffnen</button></div>${rec.length?`<div class="chips">${rec.map(d=>`<button data-agdir="${esc(d)}" title="${esc(d)}">${esc(d.split(/[\\/]/).pop()||d)}</button>`).join('')}</div>`:''}<p class="small" id="ag-dmsg" style="margin:0"></p>`;

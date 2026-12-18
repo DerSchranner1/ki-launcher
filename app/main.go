@@ -5,6 +5,7 @@ package main
 import (
 	"bytes"
 	"context"
+	"crypto/subtle"
 	"embed"
 	"encoding/json"
 	"flag"
@@ -29,7 +30,7 @@ import (
 //go:embed web/index.html web/models.json
 var webFS embed.FS
 
-const version = "1.1.0"
+const version = "1.2.0"
 
 type App struct {
 	port    int
@@ -43,10 +44,11 @@ type App struct {
 	ws      *Workspace
 	wiki    *Wiki
 
-	lanMu   sync.Mutex
-	lanSrv  *http.Server
-	lanURL  string
-	lanStop context.CancelFunc
+	lanMu    sync.Mutex
+	lanSrv   *http.Server
+	lanURL   string
+	lanStop  context.CancelFunc
+	localTok string
 }
 
 func main() {
@@ -80,8 +82,9 @@ func main() {
 			return
 		}
 	}
-	a := &App{dataDir: dataDir}
+	a := &App{dataDir: dataDir, localTok: os.Getenv("KIZ_LOCAL_TOKEN")}
 	appDataDir = dataDir
+	appRef = a
 	a.port = ln.Addr().(*net.TCPAddr).Port
 	a.state = NewStore(filepath.Join(dataDir, "state.json"))
 	a.cat = NewCatalog(dataDir)
@@ -105,8 +108,10 @@ func main() {
 	fmt.Println("Daten:       ", dataDir)
 	fmt.Println("Dieses Fenster offen lassen. Schließen beendet die KI-Zentrale und das laufende Modell.")
 
-	go a.cat.Refresh(false)
-	go a.rt.CheckLatest()
+	if !offline() {
+		go a.cat.Refresh(false)
+		go a.rt.CheckLatest()
+	}
 	go a.hw.Get(true)
 	if a.state.Get().LAN {
 		go a.setLAN(true)
@@ -178,7 +183,9 @@ func (a *App) handler(remote bool) http.Handler {
 	})
 	m.HandleFunc("/api/catalog", func(w http.ResponseWriter, r *http.Request) {
 		if r.URL.Query().Get("refresh") == "1" {
-			a.cat.Refresh(true)
+			if !offline() {
+				a.cat.Refresh(true)
+			}
 		}
 		w.Header().Set("Content-Type", "application/json")
 		w.Write(a.cat.JSON())
@@ -240,7 +247,19 @@ func (a *App) guard(remote bool, next http.Handler) http.Handler {
 			http.Error(w, "nur lokal erreichbar", 403)
 			return
 		}
+		// Android: Andere Apps auf dem Handy erreichen 127.0.0.1 auch. Nur wer das Geheimnis der App kennt, kommt rein.
+		if !remote && a.localTok != "" {
+			c, err := r.Cookie("kiz_l")
+			if err != nil || subtle.ConstantTimeCompare([]byte(c.Value), []byte(a.localTok)) != 1 {
+				http.Error(w, "nur aus der KI-Zentrale-App", 403)
+				return
+			}
+		}
 		if remote {
+			if !privateAddr(r.RemoteAddr) {
+				http.Error(w, "nur aus dem Heimnetz erreichbar", 403)
+				return
+			}
 			key := r.Method + " " + r.URL.Path
 			if !lanOpen[key] && !a.tokenOK(r) {
 				writeJSON(w, 401, map[string]any{"pair": true, "error": "Dieses Gerät ist noch nicht mit dem PC gekoppelt."})
@@ -287,13 +306,18 @@ func (a *App) apiStatus(w http.ResponseWriter, r *http.Request) {
 	lan := map[string]any{"on": a.lanSrv != nil, "url": a.lanURL}
 	a.lanMu.Unlock()
 	if !isRemote(r) && lan["on"] == true {
-		lan["code"] = a.pairCode()
-		lan["paired"] = len(st.Tokens)
+		code, until := a.pairCode()
+		lan["code"], lan["codeUntil"] = code, until.Format(time.RFC3339)
+		devs := []map[string]any{}
+		for _, d := range st.Devices {
+			devs = append(devs, map[string]any{"id": d.ID, "name": d.Name, "created": d.Created, "lastSeen": d.LastSeen})
+		}
+		lan["devices"] = devs
 	}
 	writeJSON(w, 200, map[string]any{
 		"app": "ki-zentrale", "version": version, "os": platformName(), "arch": runtime.GOARCH, "remote": isRemote(r),
 		"hw":      a.hw.Get(false),
-		"state":   map[string]any{"settings": st.Settings, "calib": st.Calib, "snap": st.Snap, "recent": st.Recent},
+		"state":   map[string]any{"settings": st.Settings, "calib": st.Calib, "snap": st.Snap, "recent": st.Recent, "offline": st.Offline},
 		"runtime": a.rt.Status(),
 		"server":  a.srv.Status(),
 		"lan":     lan,
@@ -335,10 +359,14 @@ func (a *App) apiState(w http.ResponseWriter, r *http.Request) {
 
 func (a *App) apiSettings(w http.ResponseWriter, r *http.Request) {
 	var req struct {
-		LAN *bool `json:"lan"`
+		LAN     *bool `json:"lan"`
+		Offline *bool `json:"offline"`
 	}
 	if !readJSON(w, r, &req) {
 		return
+	}
+	if req.Offline != nil {
+		a.state.Update(func(s *State) { s.Offline = *req.Offline })
 	}
 	if req.LAN != nil {
 		if err := a.setLAN(*req.LAN); err != nil {
@@ -445,6 +473,8 @@ func (a *App) proxy(w http.ResponseWriter, r *http.Request) {
 	p := httputil.NewSingleHostReverseProxy(target)
 	p.FlushInterval = -1
 	r.Header.Del("Origin")
+	r.Header.Del("Cookie")
+	r.Header.Set("Authorization", "Bearer "+a.srv.Key())
 	p.ServeHTTP(w, r)
 }
 
@@ -485,3 +515,8 @@ func atof(s string) float64 {
 }
 
 func goos() string { return runtime.GOOS }
+
+var appRef *App
+
+// offline: Der Nutzer hat automatische Verbindungen ins Internet abgeschaltet.
+func offline() bool { return appRef != nil && appRef.state.Get().Offline }

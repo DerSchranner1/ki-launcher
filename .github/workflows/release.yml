@@ -31,6 +31,12 @@ jobs:
           msg=$(tail -n 40 /tmp/build.log | sed 's/%/%25/g' | awk '{printf "%s%%0A", $0}')
           echo "::error title=Desktop-Build::${msg}"
       - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: log-desktop
+          path: /tmp/*.log
+          if-no-files-found: ignore
+      - uses: actions/upload-artifact@v4
         with:
           name: desktop
           path: |
@@ -124,6 +130,14 @@ jobs:
             echo "::error title=$(basename $f) Ende::${msg}"
           done
       - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: log-android
+          path: |
+            /tmp/*.log
+            /tmp/*-version.txt
+          if-no-files-found: ignore
+      - uses: actions/upload-artifact@v4
         with:
           name: android
           path: KI-Zentrale.apk
@@ -177,3 +191,34 @@ jobs:
         with:
           path: site
       - uses: actions/deploy-pages@v4
+
+  report:
+    if: always() && github.event_name == 'push'
+    needs: [desktop, android]
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: log-*
+          path: logs
+      - name: Ergebnis in den Zweig ci-status schreiben
+        env:
+          GH_TOKEN: ${{ github.token }}
+          RD: ${{ needs.desktop.result }}
+          RA: ${{ needs.android.result }}
+        run: |
+          mkdir -p out && cd out
+          {
+            echo "commit: $GITHUB_SHA"
+            echo "desktop: $RD"
+            echo "android: $RA"
+            echo "zeit: $(date -u +%FT%TZ)"
+            for f in $(find ../logs -type f | sort); do
+              echo; echo "===== ${f#../logs/} (Ende) ====="; tail -n 60 "$f"
+            done
+          } > status.txt
+          git init -q -b ci-status
+          git config user.name "ci"; git config user.email "ci@users.noreply.github.com"
+          git add status.txt && git commit -qm "CI $GITHUB_SHA: desktop=$RD android=$RA"
+          git push -qf "https://x-access-token:${GH_TOKEN}@github.com/${GITHUB_REPOSITORY}.git" ci-status
+

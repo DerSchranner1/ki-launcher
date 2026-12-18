@@ -8,7 +8,7 @@
 
 Findet das beste lokale KI-Modell für die Hardware, die du gerade hast, lädt es mit einem Klick und startet einen eingebauten Coding-Agent dazu. Läuft auf Windows, Mac, Linux und Android, mit Grafikkarten von NVIDIA, AMD, Intel und Apple oder nur mit dem Prozessor.
 
-**Download:** [Releases](https://github.com/DerSchranner1/ki-launcher/releases/latest), dort steht auch, welche Datei für welches Gerät ist.
+**Download:** [Releases](https://github.com/Hiaselabs/ki-launcher/releases/latest), dort steht auch, welche Datei für welches Gerät ist.
 
 ## Was sie macht
 

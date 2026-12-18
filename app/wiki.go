@@ -96,7 +96,11 @@ func (w *Wiki) Catalog(refresh bool) ([]WikiPkg, string) {
 		return c, s
 	}
 	w.mu.Unlock()
-	list, err := fetchKiwixCatalog()
+	var list []WikiPkg
+	err := errors.New("offline")
+	if !offline() {
+		list, err = fetchKiwixCatalog()
+	}
 	src := "Kiwix-Katalog, live"
 	if f := os.Getenv("KIZ_WIKI_CATALOG"); f != "" { // nur für Tests
 		if b, e := os.ReadFile(f); e == nil && json.Unmarshal(b, &list) == nil {
@@ -106,6 +110,9 @@ func (w *Wiki) Catalog(refresh bool) ([]WikiPkg, string) {
 	if err != nil || len(list) == 0 {
 		list = w.fallbackCatalog()
 		src = "eingebaute Liste (Kiwix gerade nicht erreichbar)"
+		if offline() {
+			src = "eingebaute Liste (Offline-Modus)"
+		}
 	}
 	w.mu.Lock()
 	w.cat, w.catAt, w.catSrc = list, time.Now(), src

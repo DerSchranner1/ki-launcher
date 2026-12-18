@@ -59,6 +59,9 @@ func baseName(id string) string {
 }
 
 func (d *Discover) Get(cat *CatalogSvc) ([]DiscModel, error) {
+	if offline() {
+		return nil, errors.New("Offline-Modus: Die Liste von Hugging Face ist aus.")
+	}
 	d.mu.Lock()
 	if d.list != nil && time.Since(d.at) < 6*time.Hour {
 		l := d.list
