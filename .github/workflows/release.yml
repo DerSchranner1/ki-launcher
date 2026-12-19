@@ -6,7 +6,7 @@ on:
   release:
     types: [published]
   push:
-    branches: ['build-test']
+    branches: ['build-test', 'main']
 
 permissions:
   contents: write
@@ -151,26 +151,44 @@ jobs:
       GH_TOKEN: ${{ github.token }}
     steps:
       - uses: actions/checkout@v4
+      # Nur die fertigen Programme holen, nicht die Protokolle (leere Dateien lehnt GitHub beim Hochladen ab)
       - uses: actions/download-artifact@v4
         with:
+          name: desktop
           path: out
-          merge-multiple: true
+      - uses: actions/download-artifact@v4
+        with:
+          name: android
+          path: out
       - name: Release anlegen
         run: |
-          ls -la out
-          if gh release view "$GITHUB_REF_NAME" >/dev/null 2>&1; then
-            gh release upload "$GITHUB_REF_NAME" out/* --clobber
-            body=$(gh release view "$GITHUB_REF_NAME" --json body --jq .body)
-            [ -z "$(echo "$body" | tr -d '[:space:]')" ] && gh release edit "$GITHUB_REF_NAME" --notes-file tools/release-notes.md
-          else
-            gh release create "$GITHUB_REF_NAME" out/* --title "KI-Zentrale ${GITHUB_REF_NAME#v}" --notes-file tools/release-notes.md --latest
-          fi
+          set -o pipefail
+          {
+            ls -la out
+            if gh release view "$GITHUB_REF_NAME" >/dev/null 2>&1; then
+              gh release upload "$GITHUB_REF_NAME" out/* --clobber
+              body=$(gh release view "$GITHUB_REF_NAME" --json body --jq .body)
+              if [ -z "$(echo "$body" | tr -d '[:space:]')" ]; then
+                gh release edit "$GITHUB_REF_NAME" --notes-file tools/release-notes.md
+              fi
+            else
+              gh release create "$GITHUB_REF_NAME" out/* --title "KI-Zentrale ${GITHUB_REF_NAME#v}" --notes-file tools/release-notes.md --latest
+            fi
+            echo "Hochgeladen: $(ls out | wc -l) Dateien"
+          } 2>&1 | tee /tmp/release.log
       - name: Fehler melden
         if: failure()
-        run: echo "::error title=Release::Release konnte nicht angelegt werden"
+        run: echo "::error title=Release::$(tail -n 5 /tmp/release.log | tr '\n' ' ')"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: log-release
+          path: /tmp/release.log
+          if-no-files-found: ignore
 
   pages:
-    if: startsWith(github.ref, 'refs/tags/v')
+    # Läuft bei Änderungen an main: die Umgebung github-pages erlaubt standardmäßig nur main, keine Tags
+    if: github.ref == 'refs/heads/main'
     needs: [desktop]
     runs-on: ubuntu-24.04
     continue-on-error: true
@@ -180,21 +198,36 @@ jobs:
     environment:
       name: github-pages
     steps:
+      - name: Ist GitHub Pages eingeschaltet?
+        id: chk
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          if gh api "repos/$GITHUB_REPOSITORY/pages" >/dev/null 2>&1; then
+            echo "on=1" >> "$GITHUB_OUTPUT"
+          else
+            echo "::notice title=Browser-Fassung::GitHub Pages ist aus. Einschalten unter Settings > Pages > Source: GitHub Actions, dann wird die Seite bei der nächsten Änderung an main mit veröffentlicht."
+          fi
       - uses: actions/download-artifact@v4
+        if: steps.chk.outputs.on == '1'
         with:
           name: desktop
           path: d
       - name: Seite vorbereiten
+        if: steps.chk.outputs.on == '1'
         run: mkdir -p site && cp d/KI-Zentrale-Browser.html site/index.html
       - uses: actions/configure-pages@v5
+        if: steps.chk.outputs.on == '1'
       - uses: actions/upload-pages-artifact@v3
+        if: steps.chk.outputs.on == '1'
         with:
           path: site
       - uses: actions/deploy-pages@v4
+        if: steps.chk.outputs.on == '1'
 
   report:
-    if: always() && github.event_name == 'push'
-    needs: [desktop, android]
+    if: always()
+    needs: [desktop, android, release, pages]
     runs-on: ubuntu-24.04
     steps:
       - uses: actions/download-artifact@v4
@@ -206,12 +239,17 @@ jobs:
           GH_TOKEN: ${{ github.token }}
           RD: ${{ needs.desktop.result }}
           RA: ${{ needs.android.result }}
+          RR: ${{ needs.release.result }}
+          RP: ${{ needs.pages.result }}
         run: |
           mkdir -p out && cd out
           {
             echo "commit: $GITHUB_SHA"
             echo "desktop: $RD"
             echo "android: $RA"
+            echo "release: $RR"
+            echo "pages: $RP"
+            echo "ref: $GITHUB_REF_NAME ($GITHUB_EVENT_NAME)"
             echo "zeit: $(date -u +%FT%TZ)"
             for f in $(find ../logs -type f | sort); do
               echo; echo "===== ${f#../logs/} (Ende) ====="; tail -n 60 "$f"
